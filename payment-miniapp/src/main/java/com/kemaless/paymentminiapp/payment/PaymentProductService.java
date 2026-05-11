@@ -107,10 +107,10 @@ public class PaymentProductService {
     private static void requireBearer(String authorization) {
         if (authorization == null || authorization.isBlank()) {
             throw new UnauthorizedException(
-                    "Нет Bearer-токена банка. Откройте сервис из Kemaless Bank (хост передаёт токен в miniapp).");
+                    "Нет miniapp-сессии. Откройте сервис из Kemaless Bank, чтобы пройти SSO.");
         }
         if (!authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
-            throw new UnauthorizedException("Ожидается заголовок Authorization: Bearer <access_token банка>");
+            throw new UnauthorizedException("Ожидается заголовок Authorization: Bearer <miniapp_access_token>");
         }
     }
 }

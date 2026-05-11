@@ -1,25 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { api, authStore } from "../services/api";
-
-function postBankAuthToIframe(iframeRef, launchUrl) {
-  const iframe = iframeRef.current;
-  if (!iframe?.contentWindow) {
-    return;
-  }
-  const token = authStore.getToken();
-  if (!token) {
-    return;
-  }
-  let targetOrigin = "*";
-  try {
-    targetOrigin = new URL(launchUrl).origin;
-  } catch {}
-  iframe.contentWindow.postMessage(
-    { source: "kemaless-bank-host", type: "host.bankAuth", accessToken: token },
-    targetOrigin
-  );
-}
+import { api } from "../services/api";
 
 export function MiniappContainer({ miniapp, onClose }) {
   const iframeRef = useRef(null);
@@ -75,7 +56,6 @@ export function MiniappContainer({ miniapp, onClose }) {
             title={miniapp.name}
             src={iframeSrc}
             loading="eager"
-            onLoad={() => postBankAuthToIframe(iframeRef, iframeSrc)}
             sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-downloads"
             referrerPolicy="no-referrer"
           />

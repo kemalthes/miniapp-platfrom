@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kemaless.kemalessbank.account.BankAccount;
 import com.kemaless.kemalessbank.account.BankAccountRepository;
+import com.kemaless.kemalessbank.security.JwtService;
+import com.kemaless.kemalessbank.user.UserService;
+import io.jsonwebtoken.Claims;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -68,6 +71,12 @@ class KemalessBankApplicationTests {
     @Autowired
     private BankAccountRepository accountRepository;
 
+    @Autowired
+    private JwtService jwtService;
+
+    @Autowired
+    private UserService userService;
+
     @Test
     void contextLoads() {
     }
@@ -106,6 +115,64 @@ class KemalessBankApplicationTests {
         Map<String, Object> launch = post("/api/miniapps/payment-service/launch", Map.of(), headers);
         assertThat(((Number) launch.get("ticketExpiresIn")).intValue()).isEqualTo(60);
         assertThat((String) launch.get("launchUrl")).contains("ticket=ticket-1");
+    }
+
+    @Test
+    void miniappSsoExchangeIssuesScopedApiTokenAndRejectsTicketReuse() {
+        String username = "sso" + Instant.now().toEpochMilli();
+        post("/api/auth/register", Map.of(
+                "username", username,
+                "password", "password123",
+                "fullName", "SSO User",
+                "email", username + "@example.com",
+                "phone", "+7 900 900-10-10"));
+
+        String ticket = jwtService
+                .createMiniappExchangeTicket(userService.requireByUsername(username), "payment-service")
+                .token();
+
+        Map<String, Object> session = post("/api/sso/miniapp/exchange", Map.of(
+                "ticket", ticket,
+                "miniAppCode", "payment-service"));
+        assertThat((String) session.get("accessToken")).isNotBlank();
+        assertThat(session.get("refreshToken")).isNull();
+        assertThat(((Number) session.get("expiresIn")).intValue()).isGreaterThan(0);
+
+        Claims claims = jwtService.validate((String) session.get("accessToken"));
+        assertThat(claims.getSubject()).isEqualTo(username);
+        assertThat(claims.get("typ", String.class)).isEqualTo("access");
+        assertThat(claims.get("azp", String.class)).isEqualTo("miniapp:payment-service");
+        assertThat(claims.get("scope", String.class)).isEqualTo("miniapp_api");
+
+        ResponseEntity<String> secondExchange = rest.exchange(
+                "/api/sso/miniapp/exchange",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of("ticket", ticket, "miniAppCode", "payment-service")),
+                String.class);
+        assertThat(secondExchange.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(secondExchange.getBody()).contains("Ticket уже использован");
+    }
+
+    @Test
+    void miniappSsoExchangeRejectsTicketForAnotherMiniapp() {
+        String username = "aud" + Instant.now().toEpochMilli();
+        post("/api/auth/register", Map.of(
+                "username", username,
+                "password", "password123",
+                "fullName", "Audience User",
+                "email", username + "@example.com",
+                "phone", "+7 900 910-10-10"));
+        String ticket = jwtService
+                .createMiniappExchangeTicket(userService.requireByUsername(username), "payment-service")
+                .token();
+
+        ResponseEntity<String> response = rest.exchange(
+                "/api/realms/bank-mobile/sso/exchange",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of("ticket", ticket, "miniAppCode", "other-miniapp")),
+                String.class);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).contains("Ticket выпущен для другого miniapp");
     }
 
     @Test

@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import okhttp3.mockwebserver.MockResponse;
 import okhttp3.mockwebserver.MockWebServer;
+import okhttp3.mockwebserver.RecordedRequest;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,8 +58,9 @@ class PaymentMiniappApplicationTests {
     private ObjectMapper objectMapper;
 
     @BeforeEach
-    void drainBankMock() throws Exception {
+    void drainMocks() throws Exception {
         while (BANK.takeRequest(1, TimeUnit.MILLISECONDS) != null) {}
+        while (PLATFORM.takeRequest(1, TimeUnit.MILLISECONDS) != null) {}
     }
 
     @Test
@@ -75,6 +78,7 @@ class PaymentMiniappApplicationTests {
         JsonNode root = readTree(res.getBody());
         assertThat(root.path("user").path("externalUserId").asText()).isEqualTo("alice");
         assertThat(root.path("miniApp").path("code").asText()).isEqualTo("payment-service");
+        assertThat(root.path("expiresIn").asInt()).isEqualTo(900);
     }
 
     @Test
@@ -101,8 +105,20 @@ class PaymentMiniappApplicationTests {
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode root = readTree(res.getBody());
         assertThat(root.path("accessToken").asText()).isEqualTo("m-at");
-        assertThat(PLATFORM.getRequestCount()).isEqualTo(1);
         assertThat(PLATFORM.takeRequest().getPath()).isEqualTo("/api/realms/bank-mobile/sso/exchange");
+    }
+
+    @Test
+    void manifestExposesAdminPanelRegistrationContract() {
+        ResponseEntity<String> res = rest.getForEntity("/api/miniapp/manifest", String.class);
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        JsonNode root = readTree(res.getBody());
+        assertThat(root.path("code").asText()).isEqualTo("payment-service");
+        assertThat(root.path("status").asText()).isEqualTo("PUBLISHED");
+        assertThat(root.path("launch").path("url").asText()).isEqualTo("/start");
+        assertThat(root.path("sso").path("exchangeEndpoint").asText()).isEqualTo("/api/session/exchange");
+        assertThat(root.path("capabilities")).anySatisfy(node ->
+                assertThat(node.asText()).isEqualTo("payments.peer-transfer"));
     }
 
     @Test
@@ -124,10 +140,83 @@ class PaymentMiniappApplicationTests {
     }
 
     @Test
+    void peerTransferProxiesValidatedPaymentCommandToBank() throws Exception {
+        BANK.enqueue(new MockResponse()
+                .setHeader("Content-Type", "application/json")
+                .setBody("{\"operations\":[{\"id\":1}],\"toAccount\":{\"id\":9,\"currency\":\"RUB\"}}"));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth("miniapp-bank-api-token");
+        ResponseEntity<String> res = rest.exchange(
+                "/api/payment/transfers/peer",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of(
+                        "fromAccountId", 7,
+                        "recipient", "alice",
+                        "amount", 125.75,
+                        "description", "test payment",
+                        "toAccountNumber", "40817810000000000001"), headers),
+                String.class);
+
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        RecordedRequest request = BANK.takeRequest();
+        assertThat(request.getPath()).isEqualTo("/api/transfers/peer");
+        assertThat(request.getHeader("Authorization")).isEqualTo("Bearer miniapp-bank-api-token");
+        JsonNode body = readTree(request.getBody().readUtf8());
+        assertThat(body.path("fromAccountId").asLong()).isEqualTo(7);
+        assertThat(body.path("recipient").asText()).isEqualTo("alice");
+        assertThat(body.path("amount").asText()).isEqualTo("125.75");
+        assertThat(body.path("description").asText()).isEqualTo("test payment");
+        assertThat(body.path("toAccountNumber").asText()).isEqualTo("40817810000000000001");
+    }
+
+    @Test
+    void peerTransferValidationErrorDoesNotCallBank() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth("miniapp-bank-api-token");
+        ResponseEntity<String> res = rest.exchange(
+                "/api/payment/transfers/peer",
+                HttpMethod.POST,
+                new HttpEntity<>(Map.of(
+                        "fromAccountId", 7,
+                        "recipient", "a",
+                        "amount", 0), headers),
+                String.class);
+
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(takeNoBankRequest()).isNull();
+    }
+
+    @Test
+    void upstreamBankProblemDetailIsPreservedForMiniappFrontend() {
+        BANK.enqueue(new MockResponse()
+                .setResponseCode(400)
+                .setHeader("Content-Type", "application/problem+json")
+                .setBody("{\"title\":\"Некорректный запрос\",\"detail\":\"Недостаточно средств\"}"));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setBearerAuth("miniapp-bank-api-token");
+        ResponseEntity<String> res = rest.exchange(
+                "/api/payment/accounts", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(readTree(res.getBody()).path("detail").asText()).isEqualTo("Недостаточно средств");
+    }
+
+    @Test
     void paymentAccountsWithoutTokenReturns401() {
         ResponseEntity<String> res = rest.getForEntity("/api/payment/accounts", String.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(BANK.getRequestCount()).isEqualTo(0);
+        assertThat(takeNoBankRequest()).isNull();
+    }
+
+    private RecordedRequest takeNoBankRequest() {
+        try {
+            return BANK.takeRequest(50, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(e);
+        }
     }
 
     private JsonNode readTree(String json) {

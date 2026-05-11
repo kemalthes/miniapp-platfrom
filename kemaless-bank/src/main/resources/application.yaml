@@ -40,10 +40,8 @@ bank:
     secret: ${BANK_JWT_SECRET:2FTQErHPMDI66u335zxKWaVAohNwNZehJ6xM5qP9WKO}
     access-token-ttl: ${BANK_ACCESS_TOKEN_TTL:PT30M}
     refresh-token-ttl: ${BANK_REFRESH_TOKEN_TTL:P14D}
-  # Редирект с http://localhost:8080/ на dev-фронт (подставьте порт Vite, если не 5173).
   public-ui-url: ${BANK_PUBLIC_UI_URL:http://localhost:5173}
   cors:
-    # Паттерны (любой порт localhost / LAN) — иначе при Vite на 5174+ CORS режет API и SPA «пустая».
     allowed-origin-patterns:
       - "http://localhost:*"
       - "http://127.0.0.1:*"
@@ -59,7 +57,6 @@ bank:
     client-secret: ${PLATFORM_CLIENT_SECRET:}
     connect-timeout: ${PLATFORM_CONNECT_TIMEOUT:PT5S}
     read-timeout: ${PLATFORM_READ_TIMEOUT:PT30S}
-  # Когда platform.enabled=false — показываем эти miniapp в каталоге и формируем локальный launch URL (демо).
   demo-miniapps:
     enabled: ${BANK_DEMO_MINIAPPS_ENABLED:true}
     items:

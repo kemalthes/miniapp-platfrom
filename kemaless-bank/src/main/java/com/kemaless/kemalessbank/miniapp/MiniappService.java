@@ -3,6 +3,7 @@ package com.kemaless.kemalessbank.miniapp;
 import com.kemaless.kemalessbank.common.BadRequestException;
 import com.kemaless.kemalessbank.config.DemoMiniappCatalogProperties;
 import com.kemaless.kemalessbank.platform.PlatformApiClient;
+import com.kemaless.kemalessbank.security.JwtService;
 import com.kemaless.kemalessbank.user.BankUser;
 import com.kemaless.kemalessbank.user.UserService;
 import java.net.URLEncoder;
@@ -20,14 +21,17 @@ public class MiniappService {
     private final UserService userService;
     private final PlatformApiClient platformApiClient;
     private final DemoMiniappCatalogProperties demoMiniappCatalog;
+    private final JwtService jwtService;
 
     public MiniappService(
             UserService userService,
             PlatformApiClient platformApiClient,
-            DemoMiniappCatalogProperties demoMiniappCatalog) {
+            DemoMiniappCatalogProperties demoMiniappCatalog,
+            JwtService jwtService) {
         this.userService = userService;
         this.platformApiClient = platformApiClient;
         this.demoMiniappCatalog = demoMiniappCatalog;
+        this.jwtService = jwtService;
     }
 
     public List<MiniappCatalogItem> catalog() {
@@ -90,11 +94,11 @@ public class MiniappService {
         if (base == null || base.isBlank()) {
             throw new BadRequestException("Для miniapp не задан launch-base-url (демо-каталог)");
         }
-        String ticket = "demo:" + URLEncoder.encode(user.getUsername(), StandardCharsets.UTF_8);
+        String ticket = jwtService.createMiniappExchangeTicket(user, miniAppCode).token();
         String mini = URLEncoder.encode(miniAppCode, StandardCharsets.UTF_8);
         String sep = base.contains("?") ? "&" : "?";
-        String launchUrl = base + sep + "ticket=" + ticket + "&miniAppCode=" + mini;
-        log.info("Demo miniapp launch: username={}, miniAppCode={}, url={}", user.getUsername(), miniAppCode, launchUrl);
+        String launchUrl = base + sep + "ticket=" + URLEncoder.encode(ticket, StandardCharsets.UTF_8) + "&miniAppCode=" + mini;
+        log.info("Demo miniapp launch ticket issued: username={}, miniAppCode={}, expiresInSeconds=60", user.getUsername(), miniAppCode);
         return new MiniappLaunchSessionResponse(launchUrl, 3600);
     }
 

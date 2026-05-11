@@ -437,13 +437,11 @@ function AccountsPage({ accounts, onAccountsChanged }) {
   );
 }
 
-function TransfersPage({ accounts, onAccountsChanged, onOperationsChanged }) {
+function TransfersPage({ accounts, onAccountsChanged, onOperationsChanged, onOpenMiniapps }) {
   const activeAccounts = accounts.filter((account) => account.status === "ACTIVE");
   const [fromAccountId, setFromAccountId] = useState("");
   const [internalStatus, setInternalStatus] = useState("");
   const [internalError, setInternalError] = useState("");
-  const [peerStatus, setPeerStatus] = useState("");
-  const [peerError, setPeerError] = useState("");
 
   const fromAccount = useMemo(
     () => activeAccounts.find((a) => String(a.id) === fromAccountId),
@@ -480,36 +478,8 @@ function TransfersPage({ accounts, onAccountsChanged, onOperationsChanged }) {
     }
   }
 
-  async function submitPeer(event) {
-    event.preventDefault();
-    setPeerStatus("");
-    setPeerError("");
-    const formElement = event.currentTarget;
-    const form = new FormData(formElement);
-    const toNum = String(form.get("toAccountNumber") || "").trim();
-    const payload = {
-      fromAccountId: Number(form.get("fromAccountId")),
-      recipient: String(form.get("recipient") || "").trim(),
-      amount: Number(form.get("amount")),
-      description: String(form.get("description") || "").trim() || null
-    };
-    if (toNum) {
-      payload.toAccountNumber = toNum;
-    }
-    try {
-      await api.peerTransfer(payload);
-      formElement.reset();
-      setPeerStatus("Перевод выполнен");
-      const [updatedAccounts, operations] = await Promise.all([api.accounts(), api.operations()]);
-      onAccountsChanged(updatedAccounts);
-      onOperationsChanged(operations);
-    } catch (error) {
-      setPeerError(error.message || "Не удалось выполнить перевод");
-    }
-  }
-
   return (
-    <div className="transfers-stack narrow-page">
+    <div className="transfers-stack">
       <section className="panel form">
         <h2><ArrowLeftRight size={20} /> Между своими счетами</h2>
         <p className="hint">
@@ -557,39 +527,21 @@ function TransfersPage({ accounts, onAccountsChanged, onOperationsChanged }) {
         </form>
       </section>
 
-      <section className="panel form">
-        <h2><ArrowLeftRight size={20} /> Другому клиенту</h2>
-        <p className="hint">
-          Получатель — логин или телефон (как в профиле). По умолчанию деньги идут на <strong>первый активный счёт
-          получателя в той же валюте</strong>, что и счёт списания. Если нужен конкретный счёт — укажите его номер
-          (получатель должен сообщить номер).
-        </p>
-        <form className="form" onSubmit={submitPeer}>
-          <label>
-            Списать со счета
-            <select name="fromAccountId" required>
-              <option value="">Выберите счет</option>
-              {activeAccounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.title} — {formatMoney(account.balance, account.currency)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Логин или телефон получателя
-            <input name="recipient" required maxLength={64} placeholder="friend_user или +7 900 000-00-00" autoComplete="off" />
-          </label>
-          <label>
-            Номер счёта получателя (необязательно)
-            <input name="toAccountNumber" maxLength={34} placeholder="Если не указан — авто по валюте" autoComplete="off" />
-          </label>
-          <label>Сумма<input name="amount" required min="0.01" step="0.01" type="number" /></label>
-          <label>Комментарий<input name="description" maxLength={500} placeholder="Например: возврат долга" /></label>
-          <button type="submit" disabled={!activeAccounts.length}>Отправить</button>
-          {peerStatus && <span className="success">{peerStatus}</span>}
-          {peerError && <span className="error">{peerError}</span>}
-        </form>
+      <section className="transfer-miniapp-callout">
+        <div className="callout-icon">
+          <PlugZap size={24} />
+        </div>
+        <div>
+          <p className="eyebrow">Платежи другим людям</p>
+          <h2>Если хотите отправить деньги другому человеку, воспользуйтесь Платежным сервисом из Miniapps.</h2>
+          <p>
+            Переводы клиентам вынесены в отдельный miniapp: там работает SSO, отдельная сессия сервиса и серверная
+            проверка платежа перед обращением к банку.
+          </p>
+        </div>
+        <button className="icon-button" type="button" onClick={onOpenMiniapps}>
+          Открыть Miniapps <ArrowRight size={18} />
+        </button>
       </section>
     </div>
   );
@@ -836,7 +788,12 @@ function AppShell({ user, onLogout }) {
         {activePage === "home" && <BankHomePage user={currentUser} accounts={accounts} onNavigate={setActivePage} />}
         {activePage === "accounts" && <AccountsPage accounts={accounts} onAccountsChanged={setAccounts} />}
         {activePage === "transfers" && (
-          <TransfersPage accounts={accounts} onAccountsChanged={setAccounts} onOperationsChanged={setOperations} />
+          <TransfersPage
+            accounts={accounts}
+            onAccountsChanged={setAccounts}
+            onOperationsChanged={setOperations}
+            onOpenMiniapps={() => setActivePage("miniapps")}
+          />
         )}
         {activePage === "operations" && <OperationsPage operations={operations} />}
         {activePage === "profile" && currentUser && <ProfilePage user={currentUser} onSaved={setCurrentUser} />}

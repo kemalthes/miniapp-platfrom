@@ -94,9 +94,9 @@ async function requestWithAuth(path, options = {}, allowRefresh) {
         message = Object.values(problem.fields).join(", ");
       }
     } catch {
-      message = fallbackMessage(response.status);
+      message = text?.trim() || fallbackMessage(response.status);
     }
-    throw new ApiError(message, response.status);
+    throw new ApiError(readableApiMessage(message, response.status), response.status);
   }
   if (response.status === 204) {
     return null;
@@ -144,6 +144,20 @@ function fallbackMessage(status) {
     return "Эти данные уже используются";
   }
   return "Не удалось выполнить операцию. Попробуйте позже.";
+}
+
+function readableApiMessage(message, status) {
+  const text = String(message || "").trim();
+  if (!text) {
+    return fallbackMessage(status);
+  }
+  if (text === "Failed to fetch" || text.includes("NetworkError")) {
+    return "Не удалось связаться с банком. Проверьте подключение и попробуйте еще раз.";
+  }
+  if (status >= 500 && /exception|stack|java|sql|trace/i.test(text)) {
+    return "Банк временно не смог выполнить операцию. Попробуйте позже.";
+  }
+  return text;
 }
 
 export const api = {
