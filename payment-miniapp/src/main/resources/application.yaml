@@ -1,0 +1,28 @@
+server:
+  port: ${SERVER_PORT:8091}
+
+spring:
+  application:
+    name: payment-miniapp
+
+miniapp:
+  realm-code: ${MINIAPP_REALM_CODE:bank-mobile}
+  default-mini-app-code: ${MINIAPP_CODE:payment-service}
+  bank:
+    base-url: ${MINIAPP_BANK_BASE_URL:http://localhost:8080}
+    connect-timeout: ${MINIAPP_BANK_CONNECT_TIMEOUT:PT5S}
+    read-timeout: ${MINIAPP_BANK_READ_TIMEOUT:PT30S}
+  platform:
+    base-url: ${PLATFORM_BASE_URL:}
+  sso:
+    accept-demo-tickets: ${MINIAPP_SSO_ACCEPT_DEMO_TICKETS:true}
+    connect-timeout: ${MINIAPP_SSO_CONNECT_TIMEOUT:PT5S}
+    read-timeout: ${MINIAPP_SSO_READ_TIMEOUT:PT30S}
+  web-security:
+    allowed-origins:
+      - ${BANK_PUBLIC_UI_URL:http://localhost:5173}
+      - ${BANK_BACKEND_URL:http://localhost:8080}
+    frame-ancestors:
+      - "'self'"
+      - ${BANK_PUBLIC_UI_URL:http://localhost:5173}
+      - ${BANK_BACKEND_URL:http://localhost:8080}
