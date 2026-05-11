@@ -17,8 +17,11 @@ public class MiniappAutoConfiguration {
     @ConditionalOnMissingBean
     public MiniAppPlatformClient miniAppPlatformClient(MiniAppSdkProperties properties) {
 
-        if (properties.getUrl() == null || properties.getClientId() == null) {
-            throw new IllegalStateException("Не заполнены обязательные настройки miniapp.platform.*");
+        if (properties.getUrl() == null
+                || properties.getRealmCode() == null
+                || properties.getClientId() == null) {
+            throw new IllegalStateException(
+                    "Не заполнены обязательные настройки miniapp.platform.url, realm-code, client-id");
         }
 
         return MiniAppPlatformClientImpl.builder()
@@ -26,6 +29,9 @@ public class MiniappAutoConfiguration {
                 .realmCode(properties.getRealmCode())
                 .clientId(properties.getClientId())
                 .clientSecret(properties.getClientSecret())
+                .connectTimeout(properties.getConnectTimeout())
+                .readTimeout(properties.getReadTimeout())
+                .catalogSafeRetryMaxAttempts(properties.getCatalogSafeRetryMaxAttempts())
                 .build();
     }
 }
