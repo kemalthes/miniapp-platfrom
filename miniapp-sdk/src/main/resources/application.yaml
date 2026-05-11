@@ -2,7 +2,9 @@ spring:
   application:
     name: minappsdk
 
-
-sdk:
-  platform:
-
+# miniapp:
+#   platform:
+#     url: https://platform.example.com
+#     realm-code: bank-mobile
+#     client-id: bank-mobile-backend
+#     client-secret: secret

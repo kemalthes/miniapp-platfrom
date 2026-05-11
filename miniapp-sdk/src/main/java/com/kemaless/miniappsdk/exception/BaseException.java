@@ -10,7 +10,8 @@ public class BaseException extends RuntimeException {
         this.status = status;
     }
 
-
-
+    public HttpStatus getStatus() {
+        return status;
+    }
 
 }
