@@ -1,0 +1,21 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:core-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  liquibase:
+    enabled: true
+    change-log: db/changelog-master.yml
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+platform:
+  auth:
+    bootstrap-enabled: false
+    admin-username:
+    admin-password:
+    backend-secret-key: test-secret-key-with-at-least-32-chars
+    access-token-ttl-seconds: 900
+    refresh-token-ttl-seconds: 2592000
