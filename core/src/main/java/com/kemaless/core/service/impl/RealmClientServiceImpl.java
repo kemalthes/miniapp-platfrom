@@ -1,0 +1,145 @@
+package com.kemaless.core.service.impl;
+
+import com.kemaless.core.dto.request.CreateRealmClientRequest;
+import com.kemaless.core.dto.response.CreateRealmClientResponse;
+import com.kemaless.core.dto.response.RealmClientResponse;
+import com.kemaless.core.exception.error.RealmNotFoundException;
+import com.kemaless.core.model.Realm;
+import com.kemaless.core.model.RealmStatus;
+import com.kemaless.core.repository.RealmClientRepository;
+import com.kemaless.core.repository.RealmRepository;
+import com.kemaless.core.service.interfaces.RealmClientService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class RealmClientServiceImpl implements RealmClientService {
+
+    private final RealmClientRepository clientRepository;
+    private final RealmRepository realmRepository;
+    private final AuthModuleService authModuleService; // Сервис коллеги
+    private final AuditService auditService;           // Сервис коллеги
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<RealmClientResponse> findAllByRealm(String realmCode) {
+        log.debug("Fetching all clients for realm: {}", realmCode);
+
+        return clientRepository.findAllByRealmCode(realmCode).stream()
+                .map(client -> RealmClientResponse.builder()
+                        .clientId(client.getClientId())
+                        .status(client.getStatus())
+                        .scopes(client.getScopes())
+                        .createdAt(client.getCreatedAt())
+                        .updatedAt(client.getUpdatedAt())
+                        .build())
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public CreateRealmClientResponse create(String realmCode, CreateRealmClientRequest request) {
+        log.info("Attempting to create new client '{}' for realm '{}'", request.clientId(), realmCode);
+
+        Realm realm = realmRepository.findByCode(realmCode)
+                .orElseThrow(() -> {
+                    log.warn("Realm not found: {}", realmCode);
+                    return new RealmNotFoundException(realmCode);
+                });
+
+        if (realm.getStatus() != RealmStatus.ACTIVE) {
+            log.warn("Cannot create client. Realm '{}' is not ACTIVE (current status: {})", realmCode, realm.getStatus());
+            throw new IllegalStateException("Cannot create client for non-active realm");
+        }
+
+        // 2. Проверяем уникальность clientId
+        if (clientRepository.existsByClientId(request.clientId())) {
+            log.warn("Client ID '{}' already exists in the system", request.clientId());
+            throw new RealmClientAlreadyExistException(request.clientId());
+        }
+
+        // 3. Генерируем секрет через Auth-модуль
+        var credentials = authModuleService.generateSecret();
+        log.debug("Generated new secret for client '{}'", request.clientId());
+
+        // 4. Сохраняем клиента (в базу кладем только ХЕШ)
+        RealmClient client = RealmClient.builder()
+                .realm(realm)
+                .clientId(request.clientId())
+                .clientSecretHash(credentials.hashedSecret())
+                .status(ClientStatus.ACTIVE)
+                .scopes(request.scopes())
+                .build();
+
+        clientRepository.save(client);
+        log.debug("Client '{}' saved to database with ID: {}", client.getClientId(), client.getId());
+
+        // 5. Запись в аудит
+        auditService.write(realmCode, "CLIENT_CREATED", "CLIENT", client.getClientId());
+
+        log.info("Successfully created client '{}' for realm '{}'", client.getClientId(), realmCode);
+
+        // 6. Возвращаем СЫРОЙ пароль только один раз
+        return CreateRealmClientResponse.builder()
+                .clientId(client.getClientId())
+                .clientSecret(credentials.rawSecret())
+                .scopes(client.getScopes())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public RotateSecretResponse rotateSecret(String realmCode, String clientId) {
+        log.info("Attempting to rotate secret for client '{}' in realm '{}'", clientId, realmCode);
+
+        RealmClient client = getClientOrThrow(realmCode, clientId);
+
+        var credentials = authModuleService.generateSecret();
+        client.setClientSecretHash(credentials.hashedSecret());
+
+        clientRepository.save(client);
+        log.debug("New secret hash saved for client '{}'", clientId);
+
+        auditService.write(realmCode, "CLIENT_SECRET_ROTATED", "CLIENT", client.getClientId());
+
+        log.info("Successfully rotated secret for client '{}'", clientId);
+        return RotateSecretResponse.builder()
+                .clientId(client.getClientId())
+                .clientSecret(credentials.rawSecret())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public void changeStatus(String realmCode, String clientId, boolean active) {
+        log.info("Changing status for client '{}' in realm '{}' to active: {}", clientId, realmCode, active);
+
+        RealmClient client = getClientOrThrow(realmCode, clientId);
+
+        ClientStatus newStatus = active ? ClientStatus.ACTIVE : ClientStatus.BLOCKED;
+        client.setStatus(newStatus);
+
+        clientRepository.save(client);
+
+        String event = active ? "CLIENT_UNBLOCKED" : "CLIENT_BLOCKED";
+        auditService.write(realmCode, event, "CLIENT", client.getClientId());
+
+        log.info("Successfully changed status for client '{}' to {}", clientId, newStatus);
+    }
+
+    // Вспомогательный приватный метод для поиска клиента
+    private RealmClient getClientOrThrow(String realmCode, String clientId) {
+        return clientRepository.findByRealmCodeAndClientId(realmCode, clientId)
+                .orElseThrow(() -> {
+                    log.warn("Client '{}' not found in realm '{}'", clientId, realmCode);
+                    return new RealmClientNotFoundException(clientId);
+                });
+    }
+}

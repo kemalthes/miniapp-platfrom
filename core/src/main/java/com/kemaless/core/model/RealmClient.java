@@ -1,31 +1,32 @@
 package com.kemaless.core.model;
 
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
 @Entity
-@Table(name = "host_apps")
-@Getter
-@Setter
+@Table(name = "realm_clients")
+@Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class HostApp {
+public class RealmClient {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false)
-    private String name;
-
-    private String description;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "realm_id", nullable = false)
+    private Realm realm;
 
     @Column(name = "client_id", nullable = false, unique = true)
     private String clientId;
@@ -34,23 +35,17 @@ public class HostApp {
     private String clientSecretHash;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private HostStatus status;
+    @Column(nullable = false, length = 50)
+    private ClientStatus status;
 
-    @Column(name = "allowed_origins", columnDefinition = "jsonb")
-    private List<String> allowedOrigins;
-
-    @Column(name = "allowed_redirect_urls", columnDefinition = "jsonb")
-    private List<String> allowedRedirectUrls;
-
-    @Column(name = "allowed_package_names", columnDefinition = "jsonb")
-    private List<String> allowedPackageNames;
+    @Column(columnDefinition = "jsonb")
+    private List<String> scopes;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)
-    private LocalDateTime createdAt;
+    private OffsetDateTime createdAt;
 
     @UpdateTimestamp
     @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
+    private OffsetDateTime updatedAt;
 }
