@@ -1,0 +1,22 @@
+server:
+  port: ${SERVER_PORT:8091}
+
+spring:
+  application:
+    name: payment-miniapp
+
+miniapp:
+  realm-code: ${MINIAPP_REALM_CODE:bank-mobile}
+  default-mini-app-code: ${MINIAPP_CODE:payment-service}
+  # Ядро Kemaless Bank (продуктовый слой miniapp ходит сюда с Bearer пользователя).
+  bank:
+    base-url: ${MINIAPP_BANK_BASE_URL:http://localhost:8080}
+    connect-timeout: ${MINIAPP_BANK_CONNECT_TIMEOUT:PT5S}
+    read-timeout: ${MINIAPP_BANK_READ_TIMEOUT:PT30S}
+  platform:
+    base-url: ${PLATFORM_BASE_URL:}
+  sso:
+    # Демо-ticket от хоста Kemaless Bank (bank.demo-miniapps): {@code demo:<username>}
+    accept-demo-tickets: ${MINIAPP_SSO_ACCEPT_DEMO_TICKETS:true}
+    connect-timeout: ${MINIAPP_SSO_CONNECT_TIMEOUT:PT5S}
+    read-timeout: ${MINIAPP_SSO_READ_TIMEOUT:PT30S}
