@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: kemaless-bank
+  datasource:
+    url: ${BANK_DB_URL:jdbc:postgresql://localhost:5431/kemaless_bank_db}
+    driver-class-name: org.postgresql.Driver
+    username: ${BANK_DB_USERNAME:postgres}
+    password: ${BANK_DB_PASSWORD:root}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-binding-errors: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    com.kemaless.kemalessbank: INFO
+    org.springframework.security: WARN
+
+bank:
+  jwt:
+    issuer: ${BANK_JWT_ISSUER:kemaless-bank}
+    secret: ${BANK_JWT_SECRET:2FTQErHPMDI66u335zxKWaVAohNwNZehJ6xM5qP9WKO}
+    access-token-ttl: ${BANK_ACCESS_TOKEN_TTL:PT30M}
+    refresh-token-ttl: ${BANK_REFRESH_TOKEN_TTL:P14D}
+  public-ui-url: ${BANK_PUBLIC_UI_URL:http://localhost:5173}
+  cors:
+    allowed-origin-patterns:
+      - "http://localhost:*"
+      - "http://127.0.0.1:*"
+      - "http://[::1]:*"
+      - "http://192.168.*.*:*"
+      - "http://10.*.*.*:*"
+      - "http://172.*.*.*:*"
+  platform:
+    enabled: ${PLATFORM_ENABLED:false}
+    base-url: ${PLATFORM_BASE_URL:http://localhost:8090}
+    realm-code: ${PLATFORM_REALM_CODE:}
+    client-id: ${PLATFORM_CLIENT_ID:}
+    client-secret: ${PLATFORM_CLIENT_SECRET:}
+    connect-timeout: ${PLATFORM_CONNECT_TIMEOUT:PT5S}
+    read-timeout: ${PLATFORM_READ_TIMEOUT:PT30S}
+  demo-miniapps:
+    enabled: ${BANK_DEMO_MINIAPPS_ENABLED:true}
+    items:
+      - code: payment-service
+        name: Платежный сервис
+        description: Переводы клиентам и просмотр операций через хост Kemaless Bank (SSO + мост).
+        icon-url: ""
+        launch-base-url: ${BANK_PAYMENT_MINIAPP_URL:http://localhost:8091/start}
