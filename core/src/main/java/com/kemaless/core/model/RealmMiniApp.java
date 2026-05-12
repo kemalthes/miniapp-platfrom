@@ -17,10 +17,14 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "realm_mini_apps")
-@Data @Builder @NoArgsConstructor @AllArgsConstructor
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class RealmMiniApp {
 
-    @Id @GeneratedValue(strategy = GenerationType.UUID)
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -40,6 +44,13 @@ public class RealmMiniApp {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private RealmMiniAppStatus status;
+
+    @Embedded
+    private AccessPolicy accessPolicy;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Long launches = 0L;
 
     @Column(columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)

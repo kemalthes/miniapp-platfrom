@@ -1,0 +1,164 @@
+package com.kemaless.core.service.impl;
+
+import com.kemaless.core.dto.request.ChangeAccessRequest;
+import com.kemaless.core.dto.request.CreateUserRequest;
+import com.kemaless.core.dto.request.UpdateUserRequest;
+import com.kemaless.core.dto.response.PageResponse;
+import com.kemaless.core.dto.response.PlatformUserResponse;
+import com.kemaless.core.enums.GlobalRole;
+import com.kemaless.core.enums.UserStatus;
+import com.kemaless.core.exception.error.PlatformUserAlreadyExistException;
+import com.kemaless.core.exception.error.PlatformUserNotFoundException;
+import com.kemaless.core.exception.error.RealmNotFoundException;
+import com.kemaless.core.model.PlatformUser;
+import com.kemaless.core.model.Realm;
+import com.kemaless.core.repository.PlatformUserRepository;
+import com.kemaless.core.repository.RealmRepository;
+import com.kemaless.core.service.interfaces.PlatformUserService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PlatformUserServiceImpl implements PlatformUserService {
+
+    private final PlatformUserRepository userRepository;
+    private final RealmRepository realmRepository;
+    private final AuthModuleService authModuleService;
+
+    @Override
+    @Transactional
+    public PlatformUserResponse create(CreateUserRequest request) {
+        log.info("Attempting to create user: {}", request.username());
+
+        if (userRepository.existsByUsername(request.username())) {
+            log.warn("Username already exists: {}", request.username());
+            throw new PlatformUserAlreadyExistException(request.username());
+        }
+        if (StringUtils.hasText(request.email()) && userRepository.existsByEmail(request.email())) {
+            log.warn("Email already exists: {}", request.email());
+            throw new PlatformUserAlreadyExistException(request.username());
+        }
+
+        Realm realm = validateAndGetRealm(request.globalRole(), request.realmCode());
+        String passwordHash = authModuleService.hashPassword(request.password());
+
+        PlatformUser user = PlatformUser.builder()
+                .username(request.username())
+                .email(request.email())
+                .passwordHash(passwordHash)
+                .status(UserStatus.ACTIVE)
+                .globalRole(request.globalRole())
+                .realm(realm)
+                .build();
+
+        user = userRepository.save(user);
+
+        log.info("Successfully created user: {} with role {}", request.username(), request.globalRole());
+        return mapToDto(user);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<PlatformUserResponse> findAll(String search, UserStatus status, GlobalRole role, String realmCode, Pageable pageable) {
+        log.debug("Fetching users. Search: '{}', Status: '{}', Role: '{}', Realm: '{}'", search, status, role, realmCode);
+
+        Page<PlatformUser> page = userRepository.findAllWithFilters(search, status, role, realmCode, pageable);
+        var content = page.getContent().stream().map(this::mapToDto).toList();
+
+        return new PageResponse<>(content, page.getNumber(), page.getSize(), page.getTotalElements());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PlatformUserResponse getById(UUID userId) {
+        log.debug("Fetching user by ID: {}", userId);
+        return mapToDto(getUserOrThrow(userId));
+    }
+
+    @Override
+    @Transactional
+    public PlatformUserResponse update(UUID userId, UpdateUserRequest request) {
+        log.info("Updating user ID: {}", userId);
+        PlatformUser user = getUserOrThrow(userId);
+
+        if (StringUtils.hasText(request.email()) && !request.email().equals(user.getEmail())) {
+            if (userRepository.existsByEmail(request.email())) {
+                log.warn("Cannot update. Email already exists: {}", request.email());
+                throw new PlatformUserAlreadyExistException(request);
+            }
+            user.setEmail(request.email());
+        }
+
+        if (request.status() != null) {
+            user.setStatus(request.status());
+        }
+
+        userRepository.save(user);
+
+        log.info("Successfully updated user ID: {}", userId);
+        return mapToDto(user);
+    }
+
+    @Override
+    @Transactional
+    public PlatformUserResponse changeAccess(UUID userId, ChangeAccessRequest request) {
+        log.info("Changing access for user ID: {} to Role: {}, Realm: {}", userId, request.globalRole(), request.realmCode());
+
+        PlatformUser user = getUserOrThrow(userId);
+        Realm newRealm = validateAndGetRealm(request.globalRole(), request.realmCode());
+
+        user.setGlobalRole(request.globalRole());
+        user.setRealm(newRealm);
+
+        userRepository.save(user);
+
+        log.info("Successfully changed access for user ID: {}", userId);
+        return mapToDto(user);
+    }
+
+    private Realm validateAndGetRealm(GlobalRole role, String realmCode) {
+        if (role == GlobalRole.ROOT) {
+            if (StringUtils.hasText(realmCode)) {
+                log.warn("Validation failed: ROOT user cannot have a realmCode ({})", realmCode);
+                throw new IllegalArgumentException("ROOT user cannot be assigned to a specific realm.");
+            }
+            return null;
+        } else {
+            if (!StringUtils.hasText(realmCode)) {
+                log.warn("Validation failed: Role {} requires a realmCode", role);
+                throw new IllegalArgumentException("Role " + role + " requires a realmCode.");
+            }
+            return realmRepository.findByCode(realmCode)
+                    .orElseThrow(() -> new RealmNotFoundException(realmCode));
+        }
+    }
+
+    private PlatformUser getUserOrThrow(UUID id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.warn("User not found by ID: {}", id);
+                    return new PlatformUserNotFoundException(id);
+                });
+    }
+
+    private PlatformUserResponse mapToDto(PlatformUser user) {
+        return PlatformUserResponse.builder()
+                .id(user.getId())
+                .username(user.getUsername())
+                .email(user.getEmail())
+                .status(user.getStatus())
+                .globalRole(user.getGlobalRole())
+                .realmCode(user.getRealm() != null ? user.getRealm().getCode() : null)
+                .createdAt(user.getCreatedAt())
+                .build();
+    }
+}

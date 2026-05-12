@@ -14,10 +14,14 @@ import java.util.UUID;
 @Table(name = "external_role_mappings", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"realm_id", "external_role"})
 })
-@Data @Builder @NoArgsConstructor @AllArgsConstructor
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class ExternalRoleMapping {
 
-    @Id @GeneratedValue(strategy = GenerationType.UUID)
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -27,8 +31,9 @@ public class ExternalRoleMapping {
     @Column(name = "external_role", nullable = false)
     private String externalRole;
 
-    @Column(name = "realm_role_code", nullable = false, length = 100)
-    private String realmRoleCode;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "realm_role_id", nullable = false)
+    private RealmRole realmRole;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)

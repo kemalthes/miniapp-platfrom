@@ -5,7 +5,7 @@ CREATE TABLE realms (
     id UUID PRIMARY KEY,
     code VARCHAR(100) NOT NULL UNIQUE,
     name VARCHAR(255) NOT NULL,
-    description VARCHAR(1000000),
+    description TEXT,
     status VARCHAR(255) NOT NULL,
     created_at TIMESTAMP NOT NULL,
     updated_at TIMESTAMP NOT NULL
