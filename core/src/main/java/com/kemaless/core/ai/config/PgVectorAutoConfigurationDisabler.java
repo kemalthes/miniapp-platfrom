@@ -19,6 +19,8 @@ public class PgVectorAutoConfigurationDisabler implements EnvironmentPostProcess
             "org.springframework.ai.model.openaisdk.autoconfigure.OpenAiSdkEmbeddingAutoConfiguration";
     private static final String OPENAI_IMAGE_AUTO_CONFIG =
             "org.springframework.ai.model.openaisdk.autoconfigure.OpenAiSdkImageAutoConfiguration";
+    private static final String POSTGRESML_EMBEDDING_AUTO_CONFIG =
+            "org.springframework.ai.model.postgresml.autoconfigure.PostgresMlEmbeddingAutoConfiguration";
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
@@ -29,12 +31,15 @@ public class PgVectorAutoConfigurationDisabler implements EnvironmentPostProcess
         }
 
         boolean copilotEnabled = environment.getProperty("platform.ai.copilot.enabled", Boolean.class, false);
-        String openAiApiKey = environment.getProperty("spring.ai.openai.api-key", "");
+        String openAiApiKey = environment.getProperty("spring.ai.openai-sdk.api-key", "");
         if (!copilotEnabled || openAiApiKey == null || openAiApiKey.isBlank()) {
             excludes = addExclude(excludes, OPENAI_CHAT_AUTO_CONFIG);
         }
         if (!ragEnabled || openAiApiKey == null || openAiApiKey.isBlank()) {
             excludes = addExclude(excludes, OPENAI_EMBEDDING_AUTO_CONFIG);
+        }
+        if (ragEnabled && openAiApiKey != null && !openAiApiKey.isBlank()) {
+            excludes = addExclude(excludes, POSTGRESML_EMBEDDING_AUTO_CONFIG);
         }
         boolean mediaEnabled = environment.getProperty("platform.ai.media.enabled", Boolean.class, false);
         if (!mediaEnabled || openAiApiKey == null || openAiApiKey.isBlank()) {

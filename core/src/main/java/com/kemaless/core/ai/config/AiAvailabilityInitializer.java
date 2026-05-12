@@ -49,12 +49,12 @@ public class AiAvailabilityInitializer implements ApplicationListener<ContextRef
             registry.setCopilot(false, "Copilot отключён (platform.ai.copilot.enabled=false).");
             return;
         }
-        if (!applicationContext.getBeansOfType(org.springframework.ai.chat.model.ChatModel.class).isEmpty()) {
+        if (!applicationContext.getBeansOfType(org.springframework.ai.chat.client.ChatClient.class).isEmpty()) {
             registry.setCopilot(true, "Copilot доступен.");
             return;
         }
         registry.setCopilot(false,
-                "Copilot включён в конфигурации, но нет bean ChatModel (проверьте ключ API и настройки spring.ai.openai).");
+                "Copilot включён в конфигурации, но нет bean ChatClient (проверьте ключ API, настройки spring.ai.openai-sdk и AI-конфигурацию).");
     }
 
     private void evaluateRag() {
