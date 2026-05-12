@@ -18,3 +18,4 @@ platform:
     backend-secret-key: ${PLATFORM_BACKEND_SECRET_KEY:}
     access-token-ttl-seconds: ${PLATFORM_ACCESS_TOKEN_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${PLATFORM_REFRESH_TOKEN_TTL_SECONDS:2592000}
+
