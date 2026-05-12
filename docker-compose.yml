@@ -21,8 +21,18 @@ services:
       - PLATFORM_ADMIN_USERNAME=admin
       - PLATFORM_ADMIN_PASSWORD=strong-password
       - PLATFORM_BACKEND_SECRET_KEY=secret-key
+      - PLATFORM_AI_COPILOT_ENABLED=${PLATFORM_AI_COPILOT_ENABLED:-true}
+      - PLATFORM_AI_RAG_ENABLED=${PLATFORM_AI_RAG_ENABLED:-true}
+      - PLATFORM_AI_MEDIA_ENABLED=${PLATFORM_AI_MEDIA_ENABLED:-true}
+      - SPRING_AI_OPENAI_API_KEY=${SPRING_AI_OPENAI_API_KEY:-}
+      - PLATFORM_AI_MEDIA_MINIO_ENDPOINT=http://minio:9000
+      - PLATFORM_AI_MEDIA_MINIO_PUBLIC_BASE_URL=${PLATFORM_AI_MEDIA_MINIO_PUBLIC_BASE_URL:-http://localhost:${MINIO_PORT:-9000}}
+      - PLATFORM_AI_MEDIA_MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:-admin}
+      - PLATFORM_AI_MEDIA_MINIO_SECRET_KEY=${MINIO_SECRET_KEY:-admin123}
+      - PLATFORM_AI_MEDIA_MINIO_BUCKET=${PLATFORM_AI_MEDIA_MINIO_BUCKET:-admin-copilot-media}
     depends_on:
       - postgres
+      - minio
     networks:
       - miniapp-net
     labels:
@@ -73,7 +83,7 @@ services:
 
 
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     container_name: miniapp-postgres
     environment:
       POSTGRES_DB: ${POSTGRES_NAME}
@@ -143,6 +153,8 @@ services:
       interval: 30s
       timeout: 20s
       retries: 3
+    networks:
+      - miniapp-net
 
   prometheus:
     image: prom/prometheus:v3.9.0

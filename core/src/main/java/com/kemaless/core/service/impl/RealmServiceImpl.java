@@ -5,6 +5,8 @@ import com.kemaless.core.dto.request.UpdateRealmRequest;
 import com.kemaless.core.dto.response.*;
 import com.kemaless.core.exception.error.RealmAlreadyExistException;
 import com.kemaless.core.exception.error.RealmNotFoundException;
+import com.kemaless.core.audit.service.AuditService;
+import com.kemaless.core.service.interfaces.AuthModuleService;
 import com.kemaless.core.service.interfaces.RealmService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -158,12 +160,11 @@ public class RealmServiceImpl implements RealmService {
                 });
 
         realm.setStatus(RealmStatus.DELETED);
-        authModuleClient.disableAllClients(realm.getId());
+        authModuleService.disableAllClients(realm.getId());
         realmRepository.save(realm);
 
         auditService.write(realmCode, "REALM_DELETED", "REALM", realm.getId().toString());
 
         log.info("Successfully soft deleted realm: {}", realmCode);
     }
-}
 }

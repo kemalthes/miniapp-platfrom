@@ -8,4 +8,6 @@ import java.util.UUID;
 
 @Repository
 public interface MiniAppRepository extends JpaRepository<MiniApp, UUID> {
+
+    boolean existsByCode(String code);
 }

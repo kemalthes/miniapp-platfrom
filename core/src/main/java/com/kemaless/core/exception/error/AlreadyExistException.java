@@ -1,9 +1,9 @@
 package com.kemaless.core.exception.error;
 
-import org.springframework.http.HttpStatus;
+import com.kemaless.core.auth.exception.ServiceException;
 
-public class AlreadyExistException extends ServiceException{
+public class AlreadyExistException extends ServiceException {
     public AlreadyExistException(String message) {
-        super(message, HttpStatus.CONFLICT);
+        super(message, 409, "AlreadyExists");
     }
 }

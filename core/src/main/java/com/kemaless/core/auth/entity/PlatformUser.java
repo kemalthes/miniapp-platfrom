@@ -2,6 +2,7 @@ package com.kemaless.core.auth.entity;
 
 import com.kemaless.core.auth.enums.GlobalRole;
 import com.kemaless.core.auth.enums.PlatformUserStatus;
+import com.kemaless.core.model.Realm;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

@@ -1,10 +1,21 @@
 package com.kemaless.core.controller;
 
+import com.kemaless.core.dto.request.CreateMiniAppRequest;
+import com.kemaless.core.dto.request.UpdateMiniAppRequest;
+import com.kemaless.core.dto.response.MiniAppResponse;
 import com.kemaless.core.service.interfaces.MiniAppService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
@@ -18,23 +29,23 @@ public class MiniAppController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public MiniAppDetailedResponse createMiniApp(@Valid @RequestBody CreateMiniAppRequest request) {
+    public MiniAppResponse createMiniApp(@Valid @RequestBody CreateMiniAppRequest request) {
         // По умолчанию миниапп создается в статусе DRAFT
         return miniAppService.createMiniApp(request);
     }
 
     @GetMapping
-    public List<MiniAppDetailedResponse> getAllMiniApps() {
+    public List<MiniAppResponse> getAllMiniApps() {
         return miniAppService.getAllMiniApps();
     }
 
     @GetMapping("/{id}")
-    public MiniAppDetailedResponse getMiniAppById(@PathVariable UUID id) {
+    public MiniAppResponse getMiniAppById(@PathVariable UUID id) {
         return miniAppService.getMiniAppById(id);
     }
 
-    @PATCHMapping("/{id}")
-    public MiniAppDetailedResponse updateMiniApp(
+    @PatchMapping("/{id}")
+    public MiniAppResponse updateMiniApp(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateMiniAppRequest request
     ) {
