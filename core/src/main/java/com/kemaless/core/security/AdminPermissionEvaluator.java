@@ -52,13 +52,10 @@ public class AdminPermissionEvaluator {
         return isRoot(authentication) || isPlatformAdminInRealm(authentication, realmCode);
     }
 
-    // --- ФИКС 3: ОПТИМИЗАЦИЯ ПРОВЕРКИ ЮЗЕРОВ ---
-    // Используй этот метод, если в URL уже есть {realmCode}
     public boolean canManageUserInRealm(Authentication authentication, String realmCode) {
         return isRoot(authentication) || isPlatformAdminInRealm(authentication, realmCode);
     }
 
-    // Оставляем для эндпоинтов вида /api/admin/users/{userId} (с запросом в БД)
     public boolean canViewUser(Authentication authentication, UUID userId) {
         return isRoot(authentication) || isPlatformAdminInUserRealm(authentication, userId);
     }
@@ -73,7 +70,6 @@ public class AdminPermissionEvaluator {
                 && isPlatformAdminInRealm(authentication, targetRealmCode));
     }
 
-    // --- ФИКС 2: РАЗДЕЛЕНИЕ КАТАЛОГОВ ---
     public boolean canManageGlobalCatalog(Authentication authentication) {
         return isRoot(authentication); // Только ROOT добавляет миниаппы в платформу
     }

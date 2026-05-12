@@ -9,9 +9,11 @@ import com.kemaless.core.exception.error.RealmRoleInUseException;
 import com.kemaless.core.exception.error.RealmRoleNotFoundException;
 import com.kemaless.core.model.Realm;
 import com.kemaless.core.model.RealmRole;
+import com.kemaless.core.repository.AccessPolicyRepository;
 import com.kemaless.core.repository.ExternalRoleMappingRepository;
 import com.kemaless.core.repository.RealmRepository;
 import com.kemaless.core.repository.RealmRoleRepository;
+import com.kemaless.core.service.interfaces.RealmRoleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,12 +26,12 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class RealmRoleServiceImpl {
+public class RealmRoleServiceImpl implements RealmRoleService {
 
     private final RealmRoleRepository roleRepository;
     private final RealmRepository realmRepository;
     private final ExternalRoleMappingRepository roleMappingRepository;
-    // private final AccessPolicyRepository accessPolicyRepository;
+    private final AccessPolicyRepository accessPolicyRepository;
 
     @Transactional
     public RealmRoleResponse create(String realmCode, CreateRealmRoleRequest request) {
@@ -108,14 +110,11 @@ public class RealmRoleServiceImpl {
     }
 
     private RealmRoleResponse mapToDto(RealmRole role) {
-        // TODO: В будущем здесь нужно будет считать реальное количество связей с Access Policies
-        long usedInPoliciesCount = 0;
 
         return RealmRoleResponse.builder()
                 .code(role.getCode())
                 .name(role.getName())
                 .description(role.getDescription())
-                .usedInPoliciesCount(usedInPoliciesCount)
                 .createdAt(role.getCreatedAt())
                 .build();
     }

@@ -17,7 +17,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class RealmRoleController {
 
-    private final RealmRoleServiceImpl roleService;
+    private final RealmRoleService roleService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
