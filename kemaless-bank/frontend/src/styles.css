@@ -581,6 +581,16 @@ select:focus {
   letter-spacing: -0.02em;
 }
 
+.currency-total-list {
+  display: grid;
+  gap: 4px;
+}
+
+.currency-total-list strong {
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
 .wide-panel {
   grid-column: span 2;
 }

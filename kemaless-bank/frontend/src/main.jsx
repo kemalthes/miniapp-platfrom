@@ -185,10 +185,16 @@ function AuthPage({ initialMode = "login", onBack, onLogin }) {
 
 function BankHomePage({ user, accounts, onNavigate }) {
   const activeAccounts = accounts.filter((account) => account.status === "ACTIVE");
-  const totalBalance = useMemo(
-    () => activeAccounts.reduce((sum, account) => sum + Number(account.balance || 0), 0),
+  const balancesByCurrency = useMemo(
+    () => activeAccounts.reduce((totals, account) => {
+      const currency = account.currency || "RUB";
+      totals[currency] = (totals[currency] || 0) + Number(account.balance || 0);
+      return totals;
+    }, {}),
     [activeAccounts]
   );
+  const balanceRows = Object.entries(balancesByCurrency)
+    .sort(([left], [right]) => left.localeCompare(right));
 
   return (
     <section className="bank-home">
@@ -207,7 +213,15 @@ function BankHomePage({ user, accounts, onNavigate }) {
         <article className="summary-card">
           <CreditCard size={24} />
           <span>Доступно на активных счетах</span>
-          <strong>{moneyFormatter.format(totalBalance)}</strong>
+          {balanceRows.length > 0 ? (
+            <div className="currency-total-list">
+              {balanceRows.map(([currency, amount]) => (
+                <strong key={currency}>{formatMoney(amount, currency)}</strong>
+              ))}
+            </div>
+          ) : (
+            <strong>{moneyFormatter.format(0)}</strong>
+          )}
         </article>
         <article className="summary-card">
           <Building2 size={24} />
@@ -244,6 +258,7 @@ function AccountsPage({ accounts, onAccountsChanged }) {
   const [loadingStatementId, setLoadingStatementId] = useState(null);
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
+  const activeAccountsCount = accounts.filter((account) => account.status === "ACTIVE").length;
 
   useEffect(() => {
     const validIds = new Set(accounts.map((a) => a.id));
@@ -365,6 +380,12 @@ function AccountsPage({ accounts, onAccountsChanged }) {
       <div className="account-list">
         {accounts.map((account) => {
           const statement = statements[account.id];
+          const canClose = account.status === "ACTIVE" && Number(account.balance) === 0 && activeAccountsCount > 1;
+          const closeTitle = Number(account.balance) !== 0
+            ? "Закрыть можно только счет с нулевым балансом"
+            : activeAccountsCount <= 1
+              ? "Нельзя закрыть последний активный счет"
+              : "Закрыть счет";
           return (
             <div className="account-block" key={account.id}>
               <div className="account-row">
@@ -393,8 +414,14 @@ function AccountsPage({ accounts, onAccountsChanged }) {
                       Разблокировать
                     </button>
                   )}
-                  {account.status === "ACTIVE" && Number(account.balance) === 0 && (
-                    <button className="secondary" type="button" onClick={() => closeAccount(account)}>
+                  {account.status === "ACTIVE" && (
+                    <button
+                      className="secondary"
+                      type="button"
+                      disabled={!canClose}
+                      title={closeTitle}
+                      onClick={() => closeAccount(account)}
+                    >
                       Закрыть
                     </button>
                   )}
@@ -753,21 +780,44 @@ function AppShell({ user, onLogout }) {
   }
 
   useEffect(() => {
-    Promise.all([api.me(), api.accounts(), api.operations(), api.miniapps()])
-      .then(([me, userAccounts, userOperations, apps]) => {
+    let cancelled = false;
+
+    Promise.all([api.me(), api.accounts(), api.operations()])
+      .then(([me, userAccounts, userOperations]) => {
+        if (cancelled) {
+          return;
+        }
         setLoadError("");
         setCurrentUser(me);
         setAccounts(userAccounts);
         setOperations(userOperations);
-        setMiniapps(apps);
       })
       .catch((error) => {
+        if (cancelled) {
+          return;
+        }
         if (isAuthError(error)) {
           onLogout();
           return;
         }
         setLoadError(error.message || "Не удалось загрузить данные банка");
       });
+
+    api.miniapps()
+      .then((apps) => {
+        if (!cancelled) {
+          setMiniapps(Array.isArray(apps) ? apps : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setMiniapps([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [onLogout]);
 
   const pageTitle = navItems.find((item) => item.id === activePage)?.label || "Главная";

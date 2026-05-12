@@ -11,30 +11,36 @@ public record MiniappPlatformProperties(
         Sso sso) {
 
     public MiniappPlatformProperties {
-        realmCode = blankToDefault(realmCode, "bank-mobile");
-        defaultMiniAppCode = blankToDefault(defaultMiniAppCode, "payment-service");
+        realmCode = requireNonBlank(realmCode, "MINIAPP_REALM_CODE");
+        defaultMiniAppCode = requireNonBlank(defaultMiniAppCode, "MINIAPP_CODE");
         if (platform == null) {
             platform = new Platform("");
         }
         if (sso == null) {
-            sso = new Sso(true, Duration.ofSeconds(5), Duration.ofSeconds(30));
+            sso = new Sso(Duration.ofSeconds(5), Duration.ofSeconds(30));
         }
     }
 
     public record Platform(String baseUrl) {
         public Platform {
-            baseUrl = baseUrl == null ? "" : baseUrl.replaceAll("/$", "");
+            if (baseUrl == null || baseUrl.isBlank()) {
+                throw new IllegalStateException("PLATFORM_BASE_URL must be configured for MiniApp SSO");
+            }
+            baseUrl = baseUrl.replaceAll("/$", "");
         }
     }
 
-    public record Sso(boolean acceptDemoTickets, Duration connectTimeout, Duration readTimeout) {
+    public record Sso(Duration connectTimeout, Duration readTimeout) {
         public Sso {
             connectTimeout = connectTimeout == null ? Duration.ofSeconds(5) : connectTimeout;
             readTimeout = readTimeout == null ? Duration.ofSeconds(30) : readTimeout;
         }
     }
 
-    private static String blankToDefault(String v, String d) {
-        return v == null || v.isBlank() ? d : v.trim();
+    private static String requireNonBlank(String value, String envName) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(envName + " must be configured");
+        }
+        return value.trim();
     }
 }

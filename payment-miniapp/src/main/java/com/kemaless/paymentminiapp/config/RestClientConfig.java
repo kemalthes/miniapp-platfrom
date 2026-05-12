@@ -17,10 +17,10 @@ public class RestClientConfig {
     }
 
     @Bean
-    @Qualifier("bankRestClient")
-    RestClient bankRestClient(BankIntegrationProperties bank) {
+    @Qualifier("hostApiRestClient")
+    RestClient hostApiRestClient(HostApiProperties hostApi) {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory();
-        factory.setReadTimeout(bank.readTimeout());
-        return RestClient.builder().baseUrl(bank.baseUrl()).requestFactory(factory).build();
+        factory.setReadTimeout(hostApi.readTimeout());
+        return RestClient.builder().baseUrl(hostApi.baseUrl()).requestFactory(factory).build();
     }
 }

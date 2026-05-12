@@ -4,7 +4,6 @@ import com.kemaless.kemalessbank.account.BankAccount;
 import com.kemaless.kemalessbank.account.BankAccountRepository;
 import com.kemaless.kemalessbank.common.BadRequestException;
 import com.kemaless.kemalessbank.common.ConflictException;
-import com.kemaless.kemalessbank.platform.PlatformApiClient;
 import com.kemaless.kemalessbank.security.JwtService;
 import com.kemaless.kemalessbank.security.JwtService.TokenResponse;
 import com.kemaless.kemalessbank.user.BankRole;
@@ -18,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import com.kemaless.miniappsdk.api.MiniAppPlatformClient;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -32,7 +32,7 @@ public class AuthService {
     private final BankAccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
-    private final PlatformApiClient platformApiClient;
+    private final MiniAppPlatformClient miniAppPlatformClient;
     private final UserDeviceService userDeviceService;
 
     public AuthService(
@@ -41,14 +41,14 @@ public class AuthService {
             BankAccountRepository accountRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            PlatformApiClient platformApiClient,
+            org.springframework.beans.factory.ObjectProvider<MiniAppPlatformClient> miniAppPlatformClient,
             UserDeviceService userDeviceService) {
         this.userRepository = userRepository;
         this.bankRoleRepository = bankRoleRepository;
         this.accountRepository = accountRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
-        this.platformApiClient = platformApiClient;
+        this.miniAppPlatformClient = miniAppPlatformClient.getIfAvailable();
         this.userDeviceService = userDeviceService;
     }
 
@@ -112,7 +112,9 @@ public class AuthService {
     }
 
     public void notifyPlatformLogout(String username) {
-        platformApiClient.logoutUserSessions(username);
+        if (miniAppPlatformClient != null) {
+            miniAppPlatformClient.logoutUser(username);
+        }
     }
 
     private LoginResponse createSession(BankUser user) {

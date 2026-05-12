@@ -41,8 +41,10 @@ class PaymentMiniappApplicationTests {
 
     @DynamicPropertySource
     static void platformAndBankUrls(DynamicPropertyRegistry registry) {
+        registry.add("miniapp.realm-code", () -> "bank-mobile");
+        registry.add("miniapp.default-mini-app-code", () -> "payment-service");
         registry.add("miniapp.platform.base-url", () -> "http://127.0.0.1:" + PLATFORM.getPort());
-        registry.add("miniapp.bank.base-url", () -> "http://127.0.0.1:" + BANK.getPort());
+        registry.add("miniapp.host-api.base-url", () -> "http://127.0.0.1:" + BANK.getPort());
     }
 
     @AfterAll
@@ -66,19 +68,6 @@ class PaymentMiniappApplicationTests {
     @Test
     void contextLoads() {
         assertThat(rest.getForEntity("/api/health", String.class).getStatusCode()).isEqualTo(HttpStatus.OK);
-    }
-
-    @Test
-    void demoTicketReturnsSessionShape() {
-        ResponseEntity<String> res = rest.postForEntity(
-                "/api/session/exchange",
-                java.util.Map.of("ticket", "demo:alice", "miniAppCode", "payment-service"),
-                String.class);
-        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
-        JsonNode root = readTree(res.getBody());
-        assertThat(root.path("user").path("externalUserId").asText()).isEqualTo("alice");
-        assertThat(root.path("miniApp").path("code").asText()).isEqualTo("payment-service");
-        assertThat(root.path("expiresIn").asInt()).isEqualTo(900);
     }
 
     @Test
@@ -114,7 +103,7 @@ class PaymentMiniappApplicationTests {
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
         JsonNode root = readTree(res.getBody());
         assertThat(root.path("code").asText()).isEqualTo("payment-service");
-        assertThat(root.path("status").asText()).isEqualTo("PUBLISHED");
+        assertThat(root.has("status")).isFalse();
         assertThat(root.path("launch").path("url").asText()).isEqualTo("/start");
         assertThat(root.path("sso").path("exchangeEndpoint").asText()).isEqualTo("/api/session/exchange");
         assertThat(root.path("capabilities")).anySatisfy(node ->

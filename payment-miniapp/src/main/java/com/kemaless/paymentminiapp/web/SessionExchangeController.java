@@ -4,10 +4,6 @@ import com.kemaless.paymentminiapp.sso.SsoExchangeRequest;
 import com.kemaless.paymentminiapp.sso.SsoExchangeService;
 import com.kemaless.paymentminiapp.sso.SsoSessionResponse;
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,17 +18,7 @@ public class SessionExchangeController {
     }
 
     @PostMapping("/api/session/exchange")
-    public ResponseEntity<SsoSessionResponse> exchange(@Valid @RequestBody SsoExchangeRequest request) {
-        try {
-            return ResponseEntity.ok(ssoExchangeService.exchange(request.ticket(), request.miniAppCode()));
-        } catch (ResourceAccessException e) {
-            return ResponseEntity.noContent().build();
-        } catch (RestClientResponseException e) {
-            HttpStatus status = HttpStatus.resolve(e.getStatusCode().value());
-            if (status == HttpStatus.UNAUTHORIZED || status == HttpStatus.NOT_FOUND) {
-                return ResponseEntity.noContent().build();
-            }
-            throw e;
-        }
+    public SsoSessionResponse exchange(@Valid @RequestBody SsoExchangeRequest request) {
+        return ssoExchangeService.exchange(request.ticket(), request.miniAppCode());
     }
 }
