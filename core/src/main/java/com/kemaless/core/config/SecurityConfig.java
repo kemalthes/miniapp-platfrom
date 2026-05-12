@@ -1,6 +1,6 @@
 package com.kemaless.core.config;
 
-import io.kemalthes.core.auth.security.AdminJwtAuthenticationFilter;
+import com.kemaless.core.auth.security.AdminJwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
