@@ -26,11 +26,61 @@ CREATE TABLE platform_users (
         ON DELETE SET NULL,
     CONSTRAINT ch_platform_users_global_role_check
         CHECK (global_role IN ('ROOT', 'PLATFORM_ADMIN', 'PLATFORM_AUDITOR')),
-    CONSTRAINT ch_platform_users_role_realm_scope
+    CONSTRAINT ch_platform_users_role_realm_binding
         CHECK (
             (global_role = 'ROOT' AND realm_id IS NULL)
             OR (global_role <> 'ROOT' AND realm_id IS NOT NULL)
         )
+);
+
+CREATE TABLE realm_clients (
+    id UUID PRIMARY KEY,
+    realm_id UUID NOT NULL,
+    client_id VARCHAR(150) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    client_secret_hash VARCHAR(128) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    CONSTRAINT uk_realm_clients_realm_client_id
+        UNIQUE (realm_id, client_id),
+    CONSTRAINT fk_realm_clients_realm
+        FOREIGN KEY (realm_id) REFERENCES realms (id)
+        ON DELETE CASCADE,
+    CONSTRAINT ch_realm_clients_status
+        CHECK (status IN ('ACTIVE', 'BLOCKED', 'DELETED'))
+);
+
+CREATE TABLE realm_roles (
+    id UUID PRIMARY KEY,
+    realm_id UUID NOT NULL,
+    code VARCHAR(100) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    description VARCHAR(1000000),
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    CONSTRAINT uk_realm_roles_realm_code
+        UNIQUE (realm_id, code),
+    CONSTRAINT fk_realm_roles_realm
+        FOREIGN KEY (realm_id) REFERENCES realms (id)
+        ON DELETE CASCADE
+);
+
+CREATE TABLE external_role_mappings (
+    id UUID PRIMARY KEY,
+    realm_id UUID NOT NULL,
+    external_role VARCHAR(150) NOT NULL,
+    realm_role_id UUID NOT NULL,
+    created_at TIMESTAMP NOT NULL,
+    updated_at TIMESTAMP NOT NULL,
+    CONSTRAINT uk_external_role_mappings_realm_external_role
+        UNIQUE (realm_id, external_role),
+    CONSTRAINT fk_external_role_mappings_realm
+        FOREIGN KEY (realm_id) REFERENCES realms (id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_external_role_mappings_realm_role
+        FOREIGN KEY (realm_role_id) REFERENCES realm_roles (id)
+        ON DELETE RESTRICT
 );
 
 CREATE TABLE admin_refresh_tokens (
@@ -51,6 +101,14 @@ CREATE INDEX idx_realms_code ON realms (code);
 CREATE INDEX idx_platform_users_username ON platform_users (username);
 CREATE INDEX idx_platform_users_global_role ON platform_users (global_role);
 CREATE INDEX idx_platform_users_realm_id ON platform_users (realm_id);
+CREATE INDEX idx_realm_clients_realm_id ON realm_clients (realm_id);
+CREATE INDEX idx_realm_clients_client_id ON realm_clients (client_id);
+CREATE INDEX idx_realm_clients_status ON realm_clients (status);
+CREATE INDEX idx_realm_roles_realm_id ON realm_roles (realm_id);
+CREATE INDEX idx_realm_roles_code ON realm_roles (code);
+CREATE INDEX idx_external_role_mappings_realm_id ON external_role_mappings (realm_id);
+CREATE INDEX idx_external_role_mappings_external_role ON external_role_mappings (external_role);
+CREATE INDEX idx_external_role_mappings_realm_role_id ON external_role_mappings (realm_role_id);
 CREATE INDEX idx_admin_refresh_tokens_user_id ON admin_refresh_tokens (user_id);
 CREATE INDEX idx_admin_refresh_tokens_token_hash ON admin_refresh_tokens (token_hash);
 CREATE INDEX idx_admin_refresh_tokens_status ON admin_refresh_tokens (status);

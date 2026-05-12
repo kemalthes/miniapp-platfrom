@@ -8,7 +8,10 @@ spring:
     hibernate:
       ddl-auto: validate
   datasource:
-
+    url: jdbc:postgresql://localhost:15432/platform_db
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
 
 platform:
   auth:
