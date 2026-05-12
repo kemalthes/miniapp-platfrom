@@ -22,6 +22,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.Arrays;
+import java.util.Locale;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -95,7 +98,22 @@ public class RealmServiceImpl implements RealmService {
     public PageResponse<RealmListItemResponse> findAll(String search, String status, Pageable pageable) {
         log.debug("Fetching realms list. Search: '{}', Status: '{}', Pageable: {}", search, status, pageable);
 
-        Page<RealmListItemResponse> page = realmRepository.findAllWithCounts(search, status, pageable);
+        String searchPattern = null;
+        if (StringUtils.hasText(search)) {
+            searchPattern = "%" + search.trim() + "%";
+        }
+        RealmStatus statusParam = null;
+        if (StringUtils.hasText(status)) {
+            try {
+                statusParam = RealmStatus.valueOf(status.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException(
+                        "Invalid realm status filter: \"%s\". Allowed: %s".formatted(status.trim(), Arrays.toString(RealmStatus.values())),
+                        e);
+            }
+        }
+
+        Page<RealmListItemResponse> page = realmRepository.findAllWithCounts(searchPattern, statusParam, pageable);
 
         return new PageResponse<>(
                 page.getContent(),

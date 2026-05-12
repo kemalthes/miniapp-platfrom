@@ -84,3 +84,7 @@ platform:
     refresh-token-ttl-seconds: ${PLATFORM_REFRESH_TOKEN_TTL_SECONDS:2592000}
     launch-ticket-ttl-seconds: ${PLATFORM_LAUNCH_TICKET_TTL_SECONDS:60}
     miniapp-refresh-token-ttl-seconds: ${PLATFORM_MINIAPP_REFRESH_TOKEN_TTL_SECONDS:2592000}
+  web:
+    cors:
+      # Через запятую; для Vite/React на другом хосте добавьте паттерн или задайте CORS_ALLOWED_ORIGIN_PATTERNS.
+      allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:*,http://127.0.0.1:*,https://localhost:*}

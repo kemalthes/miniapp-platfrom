@@ -13,10 +13,13 @@ services:
       - PLATFORM_ADMIN_PASSWORD=strong-password
       - PLATFORM_BACKEND_SECRET_KEY=${PLATFORM_BACKEND_SECRET_KEY:-very-long-secret-key-with-at-least-32-chars}
       - POSTGRES_HOST=postgres
+      # Внутри сети Docker postgres всегда на 5432; POSTGRES_PORT в .env — только для маппинга на хост.
       - POSTGRES_PORT=5432
       - POSTGRES_DATABASE=${POSTGRES_DATABASE:-platform_db}
       - POSTGRES_USERNAME=postgres
       - POSTGRES_PASSWORD=postgres
+      # Паттерны allowed Origin через запятую (переопределите в .env при другом хосте фронта)
+      - "CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:*,http://127.0.0.1:*,https://localhost:*}"
     depends_on:
       - postgres
     networks:
