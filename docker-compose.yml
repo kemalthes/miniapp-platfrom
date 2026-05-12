@@ -4,15 +4,17 @@ services:
       context: ./core
       dockerfile: Dockerfile
       args:
-        JAR_FILE: target/core-1.0.0-SNAPSHOT.jar
-    container_name: admin-service
+        JAR_FILE: target/core-0.0.1-SNAPSHOT.jar
+    container_name: admdocplatformin-service
     ports:
       - "${SERVER_PORT:-8080}:8080"
     environment:
       - PLATFORM_ADMIN_USERNAME=admin
       - PLATFORM_ADMIN_PASSWORD=strong-password
-      - POSTGRES_DATABASE_PORT=localhost
-      - POSTGRES_DATABASE_HOST=15432
+      - PLATFORM_BACKEND_SECRET_KEY=${PLATFORM_BACKEND_SECRET_KEY:-very-long-secret-key-with-at-least-32-chars}
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DATABASE=${POSTGRES_DATABASE:-platform_db}
       - POSTGRES_USERNAME=postgres
       - POSTGRES_PASSWORD=postgres
     depends_on:
@@ -21,10 +23,10 @@ services:
       - miniapp-net
 
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: miniapp-postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_NAME:-platform_db}
+      POSTGRES_DB: ${POSTGRES_DATABASE:-platform_db}
       POSTGRES_USER: ${DB_USERNAME:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:

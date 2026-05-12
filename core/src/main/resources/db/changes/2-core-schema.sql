@@ -1,21 +1,6 @@
 --liquibase formatted sql
 
 --changeset kemalthes:2-core-business-schema
-CREATE TABLE realm_clients (
-    id UUID PRIMARY KEY,
-    realm_id UUID NOT NULL,
-    client_id VARCHAR(255) NOT NULL UNIQUE,
-    client_secret_hash VARCHAR(255) NOT NULL,
-    status VARCHAR(50) NOT NULL,
-    created_at TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP NOT NULL,
-    CONSTRAINT fk_realm_clients_realm
-        FOREIGN KEY (realm_id) REFERENCES realms (id)
-        ON DELETE CASCADE,
-    CONSTRAINT ch_realm_clients_status
-        CHECK (status IN ('ACTIVE', 'BLOCKED'))
-);
-
 CREATE TABLE mini_apps (
     id UUID PRIMARY KEY,
     code VARCHAR(100) NOT NULL UNIQUE,
@@ -44,41 +29,6 @@ CREATE TABLE app_roles (
     CONSTRAINT fk_app_roles_mini_app
         FOREIGN KEY (app_id) REFERENCES mini_apps (id)
         ON DELETE CASCADE
-);
-
-CREATE TABLE realm_roles (
-    id UUID PRIMARY KEY,
-    realm_id UUID NOT NULL,
-    code VARCHAR(100) NOT NULL,
-    name VARCHAR(255),
-    description VARCHAR(1000000),
-    created_at TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP NOT NULL,
-    CONSTRAINT fk_realm_roles_realm
-        FOREIGN KEY (realm_id) REFERENCES realms (id)
-        ON DELETE CASCADE,
-    CONSTRAINT uk_realm_roles_realm_code UNIQUE (realm_id, code),
-    CONSTRAINT ch_realm_roles_code_format
-        CHECK (code ~ '^[A-Z0-9_]+$')
-);
-
-CREATE TABLE external_role_mappings (
-    id UUID PRIMARY KEY,
-    realm_id UUID NOT NULL,
-    external_role VARCHAR(255) NOT NULL,
-    realm_role_id UUID NOT NULL,
-    source VARCHAR(50) NOT NULL,
-    created_at TIMESTAMP NOT NULL,
-    updated_at TIMESTAMP NOT NULL,
-    CONSTRAINT fk_external_role_mappings_realm
-        FOREIGN KEY (realm_id) REFERENCES realms (id)
-        ON DELETE CASCADE,
-    CONSTRAINT fk_external_role_mappings_realm_role
-        FOREIGN KEY (realm_role_id) REFERENCES realm_roles (id)
-        ON DELETE RESTRICT,
-    CONSTRAINT uk_external_role_mappings_realm_external_role UNIQUE (realm_id, external_role),
-    CONSTRAINT ch_external_role_mappings_source
-        CHECK (source IN ('HOST_ROLE'))
 );
 
 CREATE TABLE observed_external_roles (
@@ -160,19 +110,8 @@ CREATE TABLE miniapp_access_policies (
         CHECK (role_match_mode IS NULL OR role_match_mode IN ('ANY', 'ALL'))
 );
 
-CREATE INDEX idx_realm_clients_realm_id ON realm_clients (realm_id);
-CREATE INDEX idx_realm_clients_client_id ON realm_clients (client_id);
-CREATE INDEX idx_realm_clients_status ON realm_clients (status);
-
 CREATE INDEX idx_mini_apps_code ON mini_apps (code);
 CREATE INDEX idx_mini_apps_status ON mini_apps (status);
-
-CREATE INDEX idx_realm_roles_realm_id ON realm_roles (realm_id);
-CREATE INDEX idx_realm_roles_code ON realm_roles (code);
-
-CREATE INDEX idx_external_role_mappings_realm_id ON external_role_mappings (realm_id);
-CREATE INDEX idx_external_role_mappings_realm_role_id ON external_role_mappings (realm_role_id);
-CREATE INDEX idx_external_role_mappings_external_role ON external_role_mappings (external_role);
 
 CREATE INDEX idx_observed_external_roles_realm_id ON observed_external_roles (realm_id);
 CREATE INDEX idx_observed_external_roles_status ON observed_external_roles (status);

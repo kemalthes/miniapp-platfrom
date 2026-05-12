@@ -27,7 +27,10 @@ public class SecurityConfig {
             "/api/realms/*/auth/token",
             "/api/realms/*/sso/exchange",
             "/api/realms/*/auth/refresh",
-            "/api/realms/*/auth/introspect"
+            "/api/realms/*/auth/introspect",
+            "/actuator/health",
+            "/actuator/info",
+            "/actuator/prometheus"
     };
 
     @Bean
@@ -39,6 +42,7 @@ public class SecurityConfig {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, PERMIT_ALL).permitAll()
                         .requestMatchers(HttpMethod.POST, PERMIT_ALL).permitAll()
                         .anyRequest().authenticated()
                 )

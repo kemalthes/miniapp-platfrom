@@ -7,7 +7,7 @@ import com.kemaless.core.model.Realm;
 import com.kemaless.core.auth.enums.MiniAppSessionStatus;
 import com.kemaless.core.auth.exception.AuthException;
 import com.kemaless.core.auth.repository.MiniAppSessionRepository;
-import com.kemaless.core.auth.repository.RealmRepository;
+import com.kemaless.core.repository.RealmRepository;
 import java.time.Instant;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

@@ -3,13 +3,13 @@ package com.kemaless.core.auth.service;
 import com.kemaless.core.auth.config.PlatformAuthProperties;
 import com.kemaless.core.auth.dto.api.HostServiceTokenResponse;
 import com.kemaless.core.auth.dto.api.RealmClientTokenRequest;
-import com.kemaless.core.model.Realm;
-import com.kemaless.core.auth.entity.RealmClient;
-import com.kemaless.core.auth.enums.RealmClientStatus;
-import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.auth.exception.AuthException;
-import com.kemaless.core.auth.repository.RealmClientRepository;
-import com.kemaless.core.auth.repository.RealmRepository;
+import com.kemaless.core.enums.ClientStatus;
+import com.kemaless.core.enums.RealmStatus;
+import com.kemaless.core.model.Realm;
+import com.kemaless.core.model.RealmClient;
+import com.kemaless.core.repository.RealmClientRepository;
+import com.kemaless.core.repository.RealmRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,9 +33,9 @@ public class RealmClientAuthService {
         if (realm.getStatus() != RealmStatus.ACTIVE) {
             throw new AuthException(INVALID_CLIENT_MESSAGE);
         }
-        RealmClient client = realmClientRepository.findByRealmAndClientId(realm, request.clientId())
+        RealmClient client = realmClientRepository.findByRealmCodeAndClientId(realmCode, request.clientId())
                 .orElseThrow(() -> new AuthException(INVALID_CLIENT_MESSAGE));
-        if (client.getStatus() != RealmClientStatus.ACTIVE) {
+        if (client.getStatus() != ClientStatus.ACTIVE) {
             throw new AuthException(INVALID_CLIENT_MESSAGE);
         }
         if (!realmClientSecretService.matches(request.clientSecret(), client.getClientSecretHash())) {

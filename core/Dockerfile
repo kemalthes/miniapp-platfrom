@@ -6,8 +6,16 @@ ARG JAR_FILE
 COPY ${JAR_FILE} app.jar
 RUN java -Djarmode=layertools -jar app.jar extract
 
-FROM kemaless/miniapp-base-image:1.0
+FROM eclipse-temurin:21-jdk-jammy
 
+RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
+
+RUN addgroup spring && adduser --ingroup spring spring
+
+WORKDIR /app
+RUN chown spring:spring /app
+
+USER spring:spring
 WORKDIR /app
 
 COPY --from=builder /build/dependencies/ .

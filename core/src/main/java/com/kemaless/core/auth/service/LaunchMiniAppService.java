@@ -12,12 +12,9 @@ import com.kemaless.core.auth.enums.AccessDecisionStatus;
 import com.kemaless.core.auth.enums.AuthErrorCode;
 import com.kemaless.core.auth.exception.MiniappAccessDeniedException;
 import com.kemaless.core.auth.exception.ServiceException;
-import com.kemaless.core.auth.repository.MiniAppAccessPolicyAuthRepository;
 import com.kemaless.core.auth.repository.RealmMiniAppAuthRepository;
-import com.kemaless.core.model.MiniAppAccessPolicy;
 import com.kemaless.core.model.RealmMiniApp;
 
-import java.nio.channels.AcceptPendingException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -32,7 +29,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class LaunchMiniAppService {
 
     private final RealmMiniAppAuthRepository realmMiniAppRepository;
-    private final MiniAppAccessPolicyAuthRepository accessPolicyRepository;
     private final ExternalRoleMappingService externalRoleMappingService;
     private final AccessControlService accessControlService;
     private final LaunchTicketService launchTicketService;
@@ -47,8 +43,7 @@ public class LaunchMiniAppService {
         RealmMiniApp miniApp = realmMiniAppRepository.findByRealmCodeAndMiniAppCode(realmCode, miniAppCode)
                 .orElseThrow(() -> new ServiceException(AuthErrorCode.MINIAPP_NOT_FOUND.name(), 404));
         AccessContext accessContext = mapAccessContext(realmCode, request.user());
-        MiniAppAccessPolicy policy = accessPolicyRepository.findByRealmMiniApp(miniApp).orElse(null);
-        AccessDecision decision = accessControlService.evaluate(miniApp, policy, accessContext);
+        AccessDecision decision = accessControlService.evaluate(miniApp, miniApp.getAccessPolicy(), accessContext);
         if (decision.status() != AccessDecisionStatus.ALLOW) {
             throw new MiniappAccessDeniedException(decision.reason().name());
         }

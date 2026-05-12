@@ -6,6 +6,7 @@ import com.kemaless.core.dto.request.CreateMiniAppRequest;
 import com.kemaless.core.dto.request.UpdateMiniAppRequest;
 import com.kemaless.core.dto.response.MiniAppResponse;
 import com.kemaless.core.dto.response.PageResponse;
+import com.kemaless.core.enums.AppStatus;
 import com.kemaless.core.exception.error.MiniAppAlreadyExistException;
 import com.kemaless.core.exception.error.MiniAppInUseException;
 import com.kemaless.core.exception.error.MiniAppNotFoundException;
@@ -44,8 +45,11 @@ public class MiniAppServiceImpl implements MiniAppService{
                 .name(request.name())
                 .description(request.description())
                 .iconUrl(request.iconUrl())
+                .baseUrl(request.defaultEntryUrl())
                 .defaultEntryUrl(request.defaultEntryUrl())
                 .defaultBackendUrl(request.defaultBackendUrl())
+                .entryPath("/")
+                .status(AppStatus.DRAFT)
                 .metadata(request.metadata())
                 .build();
 

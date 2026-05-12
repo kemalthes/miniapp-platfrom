@@ -16,6 +16,7 @@ spring:
     openai:
       api-key: ${SPRING_AI_OPENAI_API_KEY:}
       chat:
+        enabled: ${PLATFORM_AI_COPILOT_ENABLED:false}
         options:
           model: ${SPRING_AI_OPENAI_CHAT_MODEL:gpt-4o-mini}
     vectorstore:
@@ -24,6 +25,10 @@ spring:
         distance-type: cosine_distance
         dimensions: 1536
         initialize-schema: false
+
+server:
+  port: ${SERVER_PORT:8080}
+
 management:
   endpoints:
     web:

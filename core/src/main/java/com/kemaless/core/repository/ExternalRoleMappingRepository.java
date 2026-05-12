@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Collection;
 
 @Repository
 public interface ExternalRoleMappingRepository extends JpaRepository<ExternalRoleMapping, UUID> {
@@ -14,4 +15,5 @@ public interface ExternalRoleMappingRepository extends JpaRepository<ExternalRol
     List<ExternalRoleMapping> findAllByRealmCode(String realmCode);
     Optional<ExternalRoleMapping> findByRealmCodeAndId(String realmCode, UUID id);
     boolean existsByRealmCodeAndExternalRole(String realmCode, String externalRole);
+    List<ExternalRoleMapping> findByRealmCodeAndExternalRoleIn(String realmCode, Collection<String> externalRoles);
 }

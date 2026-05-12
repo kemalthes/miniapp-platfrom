@@ -1,6 +1,7 @@
 package com.kemaless.core.auth.entity;
 
 import com.kemaless.core.model.Realm;
+import com.kemaless.core.model.RealmClient;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;

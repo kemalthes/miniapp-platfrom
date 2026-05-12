@@ -2,12 +2,11 @@ package com.kemaless.core.auth.service;
 
 import com.kemaless.core.auth.dto.AccessContext;
 import com.kemaless.core.auth.dto.LaunchUserContext;
-import com.kemaless.core.auth.entity.ExternalRoleMapping;
-import com.kemaless.core.model.Realm;
-import com.kemaless.core.auth.entity.RealmRole;
 import com.kemaless.core.auth.exception.AuthException;
-import com.kemaless.core.auth.repository.ExternalRoleMappingRepository;
-import com.kemaless.core.auth.repository.RealmRepository;
+import com.kemaless.core.model.ExternalRoleMapping;
+import com.kemaless.core.model.RealmRole;
+import com.kemaless.core.repository.ExternalRoleMappingRepository;
+import com.kemaless.core.repository.RealmRepository;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,12 +24,12 @@ public class ExternalRoleMappingService {
 
     @Transactional(readOnly = true)
     public AccessContext map(String realmCode, LaunchUserContext launchUserContext) {
-        Realm realm = realmRepository.findByCode(realmCode)
+        realmRepository.findByCode(realmCode)
                 .orElseThrow(() -> new AuthException("Realm not found"));
         List<String> externalRoles = safeList(launchUserContext.externalRoles());
         Set<String> mappedRoles = new LinkedHashSet<>();
         if (!externalRoles.isEmpty()) {
-            externalRoleMappingRepository.findByRealmAndExternalRoleIn(realm, externalRoles).stream()
+            externalRoleMappingRepository.findByRealmCodeAndExternalRoleIn(realmCode, externalRoles).stream()
                     .map(ExternalRoleMapping::getRealmRole)
                     .map(RealmRole::getCode)
                     .forEach(mappedRoles::add);
