@@ -66,7 +66,7 @@ public class LaunchMiniAppService {
 
     private AccessContext mapAccessContext(String realmCode, LaunchMiniAppRequest.User user) {
         if (user == null) {
-            return new AccessContext(null, null, List.of(), List.of(), Map.of());
+            return new AccessContext(null, null, List.of(), Map.of());
         }
         return externalRoleMappingService.map(
                 realmCode,
@@ -74,7 +74,6 @@ public class LaunchMiniAppService {
                         user.externalUserId(),
                         user.email(),
                         user.roles(),
-                        user.groups(),
                         user.attributes()
                 )
         );

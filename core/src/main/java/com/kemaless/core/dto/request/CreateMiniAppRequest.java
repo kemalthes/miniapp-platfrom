@@ -12,7 +12,7 @@ public record CreateMiniAppRequest(
         @NotBlank String name,
         String description,
         @URL(message = "Invalid icon URL format") String iconUrl,
-        @URL(message = "Invalid entry URL format") String defaultEntryUrl,
+        @NotBlank @URL(message = "Invalid entry URL format") String defaultEntryUrl,
         @URL(message = "Invalid backend URL format") String defaultBackendUrl,
 
         Map<String, Object> metadata

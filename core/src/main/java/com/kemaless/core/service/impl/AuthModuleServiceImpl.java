@@ -1,6 +1,7 @@
 package com.kemaless.core.service.impl;
 
 import com.kemaless.core.enums.ClientStatus;
+import com.kemaless.core.auth.service.RealmClientSecretService;
 import com.kemaless.core.model.Realm;
 import com.kemaless.core.model.RealmClient;
 import com.kemaless.core.repository.RealmClientRepository;
@@ -9,7 +10,6 @@ import com.kemaless.core.service.auth.DefaultRealmClientCredentials;
 import com.kemaless.core.service.auth.GeneratedClientSecret;
 import com.kemaless.core.service.interfaces.AuthModuleService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,12 +22,12 @@ public class AuthModuleServiceImpl implements AuthModuleService {
 
     private final RealmRepository realmRepository;
     private final RealmClientRepository realmClientRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final RealmClientSecretService realmClientSecretService;
 
     @Override
     public GeneratedClientSecret generateSecret() {
-        String raw = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
-        return new GeneratedClientSecret(raw, passwordEncoder.encode(raw));
+        String raw = realmClientSecretService.generateSecret();
+        return new GeneratedClientSecret(raw, realmClientSecretService.hashSecret(raw));
     }
 
     @Override

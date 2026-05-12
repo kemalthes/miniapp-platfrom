@@ -1,6 +1,7 @@
 package com.kemaless.core.security;
 
 import com.kemaless.core.auth.dto.AdminJwtPrincipal;
+import com.kemaless.core.auth.dto.RealmClientJwtPrincipal;
 import com.kemaless.core.auth.entity.PlatformUser;
 import com.kemaless.core.auth.enums.GlobalRole;
 import com.kemaless.core.auth.repository.PlatformUserRepository;
@@ -74,12 +75,26 @@ public class AdminPermissionEvaluator {
         return isRoot(authentication); // Только ROOT добавляет миниаппы в платформу
     }
 
+    public boolean canManageMiniAppCatalog(Authentication authentication) {
+        return canManageGlobalCatalog(authentication);
+    }
+
     public boolean canViewGlobalCatalog(Authentication authentication) {
         return isRoot(authentication) || isPlatformAdmin(authentication);
     }
 
+    public boolean canViewMiniAppCatalog(Authentication authentication) {
+        return canViewGlobalCatalog(authentication);
+    }
+
     public boolean canViewRuntimeCatalog(Authentication authentication, String realmCode) {
-        if (!isAuthenticated(authentication)) return false;
+        if (!isAuthenticated(authentication)) {
+            return false;
+        }
+        Object principal = authentication.getPrincipal();
+        if (principal instanceof RealmClientJwtPrincipal hostPrincipal) {
+            return StringUtils.hasText(realmCode) && realmCode.equals(hostPrincipal.realmCode());
+        }
         return isRoot(authentication) || hasRealmAccess(authentication, realmCode);
     }
 

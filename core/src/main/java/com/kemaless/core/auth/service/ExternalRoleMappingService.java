@@ -38,7 +38,6 @@ public class ExternalRoleMappingService {
                 launchUserContext.externalUserId(),
                 launchUserContext.email(),
                 List.copyOf(mappedRoles),
-                safeList(launchUserContext.groups()),
                 safeMap(launchUserContext.attributes())
         );
     }

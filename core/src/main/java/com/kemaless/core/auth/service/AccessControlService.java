@@ -41,6 +41,9 @@ public class AccessControlService {
             return allow();
         }
         if (accessType == AccessType.ROLE_BASED) {
+            if (policy.getRoleMatchMode() == null) {
+                return deny(AuthErrorCode.POLICY_NOT_CONFIGURED);
+            }
             return evaluateRoles(policy, accessContext.realmRoles());
         }
         return deny(AuthErrorCode.POLICY_NOT_CONFIGURED);

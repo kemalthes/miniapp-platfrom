@@ -10,6 +10,7 @@ import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -102,6 +103,17 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorDto> handleIllegalArgument(IllegalArgumentException e, HttpServletRequest request) {
         log.warn("Bad request: {}", e.getMessage());
         return buildResponse("BadRequest", e.getMessage(), HttpStatus.BAD_REQUEST, request);
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorDto> handleMethodNotSupported(
+            HttpRequestMethodNotSupportedException e, HttpServletRequest request) {
+        log.warn("Method not supported: {} {}", request.getMethod(), request.getRequestURI());
+        return buildResponse(
+                "MethodNotAllowed",
+                "HTTP method is not supported for this endpoint",
+                HttpStatus.METHOD_NOT_ALLOWED,
+                request);
     }
 
     @ExceptionHandler(DataAccessException.class)
