@@ -1,5 +1,7 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.dto.request.CreateRealmRequest;
 import com.kemaless.core.dto.request.UpdateRealmRequest;
 import com.kemaless.core.dto.response.*;
@@ -27,6 +29,7 @@ public class RealmServiceImpl implements RealmService {
 
     private final RealmRepository realmRepository;
     private final AuthModuleService authModuleService;
+    private final AuditService auditService;
 
     @Override
     @Transactional
@@ -51,6 +54,7 @@ public class RealmServiceImpl implements RealmService {
         var credentials = authModuleService.createDefaultClient(realm.getCode());
         log.debug("Default client created for realm: {}", realm.getCode());
 
+        auditService.write(realm.getCode(), AuditAction.REALM_CREATED.name(), "REALM", realm.getCode());
 
         log.info("Successfully created realm: {}", realm.getCode());
         return CreateRealmResponse.builder()
@@ -121,6 +125,7 @@ public class RealmServiceImpl implements RealmService {
         }
 
         realmRepository.save(realm);
+        auditService.write(realm.getCode(), AuditAction.REALM_UPDATED.name(), "REALM", realm.getCode());
 
         log.info("Successfully updated realm: {}", realmCode);
     }
@@ -138,6 +143,8 @@ public class RealmServiceImpl implements RealmService {
 
         realm.setStatus(enable ? RealmStatus.ACTIVE : RealmStatus.DISABLED);
         realmRepository.save(realm);
+        AuditAction action = enable ? AuditAction.REALM_ENABLED : AuditAction.REALM_DISABLED;
+        auditService.write(realm.getCode(), action.name(), "REALM", realm.getCode());
 
         log.info("Successfully changed status for realm: {} to {}", realmCode, realm.getStatus());
     }
@@ -156,6 +163,7 @@ public class RealmServiceImpl implements RealmService {
         realm.setStatus(RealmStatus.DELETED);
         authModuleService.disableAllClients(realm.getCode());
         realmRepository.save(realm);
+        auditService.write(realm.getCode(), AuditAction.REALM_DELETED.name(), "REALM", realm.getCode());
 
         log.info("Successfully soft deleted realm: {}", realmCode);
     }

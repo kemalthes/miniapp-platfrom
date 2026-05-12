@@ -1,5 +1,7 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.dto.request.CreateRoleMappingRequest;
 import com.kemaless.core.dto.request.UpdateRoleMappingRequest;
 import com.kemaless.core.dto.response.ObservedRoleResponse;
@@ -33,6 +35,7 @@ public class ExternalRoleMappingServiceImpl implements ExternalRoleMappingServic
     private final ObservedRoleRepository observedRoleRepository;
     private final RealmRepository realmRepository;
     private final RealmRoleRepository realmRoleRepository;
+    private final AuditService auditService;
 
     @Transactional
     public RoleMappingResponse createMapping(String realmCode, CreateRoleMappingRequest request) {
@@ -63,6 +66,7 @@ public class ExternalRoleMappingServiceImpl implements ExternalRoleMappingServic
                     observedRoleRepository.save(observed);
                     log.debug("Updated observed role '{}' status to MAPPED", request.externalRole());
                 });
+        auditService.write(realmCode, AuditAction.ROLE_MAPPING_CREATED.name(), "ROLE_MAPPING", mapping.getId().toString());
 
         return mapToMappingDto(mapping);
     }
@@ -85,6 +89,7 @@ public class ExternalRoleMappingServiceImpl implements ExternalRoleMappingServic
 
         mapping.setRealmRole(newRealmRole);
         mappingRepository.save(mapping);
+        auditService.write(realmCode, AuditAction.ROLE_MAPPING_UPDATED.name(), "ROLE_MAPPING", mapping.getId().toString());
 
         return mapToMappingDto(mapping);
     }
@@ -96,6 +101,7 @@ public class ExternalRoleMappingServiceImpl implements ExternalRoleMappingServic
         ExternalRoleMapping mapping = getMappingOrThrow(realmCode, mappingId);
 
         mappingRepository.delete(mapping);
+        auditService.write(realmCode, AuditAction.ROLE_MAPPING_DELETED.name(), "ROLE_MAPPING", mappingId.toString());
     }
 
     @Transactional(readOnly = true)

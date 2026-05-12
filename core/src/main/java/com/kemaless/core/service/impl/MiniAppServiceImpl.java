@@ -1,5 +1,7 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.dto.request.CreateMiniAppRequest;
 import com.kemaless.core.dto.request.UpdateMiniAppRequest;
 import com.kemaless.core.dto.response.MiniAppResponse;
@@ -26,6 +28,7 @@ public class MiniAppServiceImpl implements MiniAppService{
 
     private final MiniAppRepository miniAppRepository;
     private final RealmMiniAppRepository realmMiniAppRepository;
+    private final AuditService auditService;
 
     @Transactional
     public MiniAppResponse create(CreateMiniAppRequest request) {
@@ -47,6 +50,7 @@ public class MiniAppServiceImpl implements MiniAppService{
                 .build();
 
         miniAppRepository.save(miniApp);
+        auditService.write(null, AuditAction.MINIAPP_CREATED.name(), "MINIAPP", miniApp.getCode());
 
         log.info("Successfully created MiniApp: {}", request.code());
         return mapToDto(miniApp);
@@ -80,6 +84,7 @@ public class MiniAppServiceImpl implements MiniAppService{
         if (request.metadata() != null) miniApp.setMetadata(request.metadata());
 
         miniAppRepository.save(miniApp);
+        auditService.write(null, AuditAction.MINIAPP_UPDATED.name(), "MINIAPP", miniApp.getCode());
 
         return mapToDto(miniApp);
     }
@@ -95,6 +100,7 @@ public class MiniAppServiceImpl implements MiniAppService{
         }
 
         miniAppRepository.delete(miniApp);
+        auditService.write(null, AuditAction.MINIAPP_DELETED.name(), "MINIAPP", miniApp.getCode());
 
         log.info("Successfully deleted MiniApp: {}", code);
     }

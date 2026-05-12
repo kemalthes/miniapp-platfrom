@@ -1,5 +1,7 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.dto.request.CreateRealmRoleRequest;
 import com.kemaless.core.dto.request.UpdateRealmRoleRequest;
 import com.kemaless.core.dto.response.RealmRoleResponse;
@@ -32,6 +34,7 @@ public class RealmRoleServiceImpl implements RealmRoleService {
     private final RealmRepository realmRepository;
     private final ExternalRoleMappingRepository roleMappingRepository;
     private final AccessPolicyRepository accessPolicyRepository;
+    private final AuditService auditService;
 
     @Transactional
     public RealmRoleResponse create(String realmCode, CreateRealmRoleRequest request) {
@@ -53,6 +56,7 @@ public class RealmRoleServiceImpl implements RealmRoleService {
                 .build();
 
         roleRepository.save(role);
+        auditService.write(realmCode, AuditAction.REALM_ROLE_CREATED.name(), "REALM_ROLE", role.getCode());
 
         log.info("Successfully created role '{}' in realm '{}'", request.code(), realmCode);
 
@@ -82,6 +86,7 @@ public class RealmRoleServiceImpl implements RealmRoleService {
         }
 
         roleRepository.save(role);
+        auditService.write(realmCode, AuditAction.REALM_ROLE_UPDATED.name(), "REALM_ROLE", role.getCode());
 
         return mapToDto(role);
     }
@@ -100,6 +105,7 @@ public class RealmRoleServiceImpl implements RealmRoleService {
         }
 
         roleRepository.delete(role);
+        auditService.write(realmCode, AuditAction.REALM_ROLE_DELETED.name(), "REALM_ROLE", roleCode);
 
         log.info("Successfully deleted role '{}' from realm '{}'", roleCode, realmCode);
     }

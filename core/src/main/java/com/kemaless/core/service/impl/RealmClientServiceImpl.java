@@ -1,5 +1,7 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.dto.request.CreateRealmClientRequest;
 import com.kemaless.core.dto.response.CreateRealmClientResponse;
 import com.kemaless.core.dto.response.RealmClientResponse;
@@ -13,7 +15,6 @@ import com.kemaless.core.model.RealmClient;
 import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.repository.RealmClientRepository;
 import com.kemaless.core.repository.RealmRepository;
-import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.service.interfaces.AuthModuleService;
 import com.kemaless.core.service.interfaces.RealmClientService;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ public class RealmClientServiceImpl implements RealmClientService {
     private final RealmClientRepository clientRepository;
     private final RealmRepository realmRepository;
     private final AuthModuleService authModuleService;
+    private final AuditService auditService;
 
     @Override
     @Transactional(readOnly = true)
@@ -83,6 +85,7 @@ public class RealmClientServiceImpl implements RealmClientService {
                 .build();
 
         clientRepository.save(client);
+        auditService.write(realmCode, AuditAction.CLIENT_CREATED.name(), "REALM_CLIENT", client.getClientId());
         log.debug("Client '{}' saved to database with ID: {}", client.getClientId(), client.getId());
 
 
@@ -105,6 +108,7 @@ public class RealmClientServiceImpl implements RealmClientService {
         client.setClientSecretHash(credentials.hashedSecret());
 
         clientRepository.save(client);
+        auditService.write(realmCode, AuditAction.CLIENT_SECRET_ROTATED.name(), "REALM_CLIENT", client.getClientId());
         log.debug("New secret hash saved for client '{}'", clientId);
 
         log.info("Successfully rotated secret for client '{}'", clientId);
@@ -126,7 +130,8 @@ public class RealmClientServiceImpl implements RealmClientService {
 
         clientRepository.save(client);
 
-        String event = active ? "CLIENT_UNBLOCKED" : "CLIENT_BLOCKED";
+        AuditAction event = active ? AuditAction.CLIENT_UNBLOCKED : AuditAction.CLIENT_BLOCKED;
+        auditService.write(realmCode, event.name(), "REALM_CLIENT", client.getClientId());
         log.info("Successfully changed status for client '{}' to {}", clientId, newStatus);
     }
 

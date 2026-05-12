@@ -1,5 +1,7 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.auth.entity.PlatformUser;
 import com.kemaless.core.auth.enums.GlobalRole;
 import com.kemaless.core.auth.enums.PlatformUserStatus;
@@ -36,6 +38,7 @@ public class PlatformUserServiceImpl implements PlatformUserService {
     private final PlatformUserRepository userRepository;
     private final RealmRepository realmRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
     @Override
     @Transactional
@@ -65,6 +68,7 @@ public class PlatformUserServiceImpl implements PlatformUserService {
                 .build();
 
         user = userRepository.save(user);
+        auditService.write(realmCode(user), AuditAction.USER_CREATED.name(), "PLATFORM_USER", user.getId().toString());
 
         log.info("Successfully created user: {} with role {}", request.username(), request.globalRole());
         return mapToDto(user);
@@ -113,6 +117,10 @@ public class PlatformUserServiceImpl implements PlatformUserService {
         }
 
         userRepository.save(user);
+        AuditAction action = request.status() == PlatformUserStatus.BLOCKED
+                ? AuditAction.USER_BLOCKED
+                : request.status() == PlatformUserStatus.ACTIVE ? AuditAction.USER_UNBLOCKED : AuditAction.USER_UPDATED;
+        auditService.write(realmCode(user), action.name(), "PLATFORM_USER", user.getId().toString());
 
         log.info("Successfully updated user ID: {}", userId);
         return mapToDto(user);
@@ -130,6 +138,7 @@ public class PlatformUserServiceImpl implements PlatformUserService {
         user.setRealm(newRealm);
 
         userRepository.save(user);
+        auditService.write(realmCode(user), AuditAction.USER_REALM_ROLES_UPDATED.name(), "PLATFORM_USER", user.getId().toString());
 
         log.info("Successfully changed access for user ID: {}", userId);
         return mapToDto(user);
@@ -173,5 +182,9 @@ public class PlatformUserServiceImpl implements PlatformUserService {
                 .realmCode(user.getRealm() != null ? user.getRealm().getCode() : null)
                 .createdAt(createdAt)
                 .build();
+    }
+
+    private String realmCode(PlatformUser user) {
+        return user.getRealm() != null ? user.getRealm().getCode() : null;
     }
 }

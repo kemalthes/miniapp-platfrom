@@ -1,5 +1,7 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.dto.request.AccessPolicyRequest;
 import com.kemaless.core.dto.request.ConnectMiniAppRequest;
 import com.kemaless.core.dto.request.UpdateRealmMiniAppRequest;
@@ -36,6 +38,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
     private final RealmRepository realmRepository;
     private final MiniAppRepository miniAppRepository;
     private final RealmRoleRepository realmRoleRepository;
+    private final AuditService auditService;
 
     @Transactional
     public RealmMiniAppResponse connect(String realmCode, ConnectMiniAppRequest request) {
@@ -77,6 +80,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
                 .build();
 
         realmMiniAppRepository.save(realmMiniApp);
+        auditService.write(realmCode, AuditAction.MINIAPP_CONNECTED_TO_REALM.name(), "REALM_MINIAPP", globalApp.getCode());
 
         return mapToDetailResponse(realmMiniApp);
     }
@@ -119,6 +123,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
         }
 
         realmMiniAppRepository.save(rma);
+        auditService.write(realmCode, AuditAction.REALM_MINIAPP_UPDATED.name(), "REALM_MINIAPP", miniAppCode);
         return mapToDetailResponse(rma);
     }
 
@@ -140,6 +145,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
 
         rma.setStatus(RealmMiniAppStatus.PUBLISHED);
         realmMiniAppRepository.save(rma);
+        auditService.write(realmCode, AuditAction.MINIAPP_PUBLISHED.name(), "REALM_MINIAPP", miniAppCode);
     }
 
     @Transactional
@@ -149,6 +155,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
 
         rma.setStatus(RealmMiniAppStatus.STOPPED);
         realmMiniAppRepository.save(rma);
+        auditService.write(realmCode, AuditAction.MINIAPP_STOPPED.name(), "REALM_MINIAPP", miniAppCode);
     }
 
     @Transactional
@@ -158,6 +165,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
 
         rma.setStatus(RealmMiniAppStatus.DELETED);
         realmMiniAppRepository.save(rma);
+        auditService.write(realmCode, AuditAction.MINIAPP_REMOVED_FROM_REALM.name(), "REALM_MINIAPP", miniAppCode);
     }
 
     private RealmMiniApp getRealmMiniAppOrThrow(String realmCode, String miniAppCode) {
@@ -222,6 +230,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
         }
 
         realmMiniAppRepository.save(rma);
+        auditService.write(realmCode, AuditAction.ACCESS_POLICY_UPDATED.name(), "REALM_MINIAPP", miniAppCode);
 
         return mapToDetailResponse(rma);
     }
