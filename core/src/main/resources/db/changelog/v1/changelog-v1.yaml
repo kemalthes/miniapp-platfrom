@@ -1,4 +1,0 @@
-databaseChangeLog:
-  - include:
-      file: DDL/20260511-create-mini-app-table.yaml
-      relativeToChangelogFile: true

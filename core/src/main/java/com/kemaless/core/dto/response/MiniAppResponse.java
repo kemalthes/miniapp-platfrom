@@ -4,6 +4,7 @@ import com.kemaless.core.enums.AppStatus;
 import lombok.Builder;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.Map;
 import java.util.UUID;
 
@@ -13,10 +14,9 @@ public record MiniAppResponse(
         String code,
         String name,
         String description,
-        String entryUrl,
-        String backendUrl,
-        AppStatus status,
+        String iconUrl,
+        String defaultEntryUrl,
+        String defaultBackendUrl,
         Map<String, Object> metadata,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        OffsetDateTime createdAt
 ) {}
