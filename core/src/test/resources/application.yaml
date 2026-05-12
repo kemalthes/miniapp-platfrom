@@ -12,6 +12,15 @@ spring:
       ddl-auto: validate
 
 platform:
+  ai:
+    copilot:
+      enabled: false
+    rag:
+      enabled: false
+    media:
+      enabled: false
+    validation:
+      check-on-startup: false
   auth:
     bootstrap-enabled: false
     admin-username:

@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0002-init-pgvector
+      author: korolev
+      preConditions:
+        - onFail: MARK_RAN
+        - dbms:
+            type: postgresql
+      changes:
+        - sqlFile:
+            path: 20260511-init-pgvector-body.sql
+            relativeToChangelogFile: true

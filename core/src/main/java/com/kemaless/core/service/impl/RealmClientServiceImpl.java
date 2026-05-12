@@ -13,6 +13,8 @@ import com.kemaless.core.model.RealmClient;
 import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.repository.RealmClientRepository;
 import com.kemaless.core.repository.RealmRepository;
+import com.kemaless.core.audit.service.AuditService;
+import com.kemaless.core.service.interfaces.AuthModuleService;
 import com.kemaless.core.service.interfaces.RealmClientService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

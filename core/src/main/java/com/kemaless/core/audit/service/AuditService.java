@@ -1,8 +1,8 @@
 package com.kemaless.core.audit.service;
 
-import io.kemalthes.core.audit.domain.AuditEventEntity;
-import io.kemalthes.core.audit.domain.event.AuditEvent;
-import io.kemalthes.core.audit.repository.AuditEventRepository;
+import com.kemaless.core.audit.domain.AuditEventEntity;
+import com.kemaless.core.audit.domain.event.AuditEvent;
+import com.kemaless.core.audit.repository.AuditEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -38,6 +38,28 @@ public class AuditService {
                 .ip(event.ip())
                 .userAgent(event.userAgent())
                 .metadata(event.metadata())
+                .build();
+        try {
+            auditEventRepository.save(entity);
+        } catch (Exception e) {
+            log.error("Failed to save audit event to database", e);
+        }
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void write(String realmCode, String action, String resourceType, String resourceId) {
+        AuditEventEntity entity = AuditEventEntity.builder()
+                .timestamp(Instant.now())
+                .actorType("SYSTEM")
+                .actorId("platform")
+                .realmCode(realmCode)
+                .action(action)
+                .resourceType(resourceType)
+                .resourceId(resourceId)
+                .status("SUCCESS")
+                .ip(null)
+                .userAgent(null)
+                .metadata(null)
                 .build();
         try {
             auditEventRepository.save(entity);

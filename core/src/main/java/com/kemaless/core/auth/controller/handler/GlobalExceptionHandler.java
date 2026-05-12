@@ -95,7 +95,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ServiceException.class)
     public ResponseEntity<ErrorDto> handleServiceException(ServiceException e, HttpServletRequest request) {
         log.warn("Business logic exception: {} (Status: {})", e.getMessage(), e.getStatus());
-        return buildResponse(e.getClass().getSimpleName(), e.getMessage(), HttpStatus.valueOf(e.getStatus()), request);
+        return buildResponse(e.getErrorCode(), e.getMessage(), HttpStatus.valueOf(e.getStatus()), request);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorDto> handleIllegalArgument(IllegalArgumentException e, HttpServletRequest request) {
+        log.warn("Bad request: {}", e.getMessage());
+        return buildResponse("BadRequest", e.getMessage(), HttpStatus.BAD_REQUEST, request);
     }
 
     @ExceptionHandler(DataAccessException.class)

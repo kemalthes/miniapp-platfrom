@@ -1,9 +1,9 @@
 package com.kemaless.core.exception.error;
 
-import org.springframework.http.HttpStatus;
+import com.kemaless.core.auth.exception.ServiceException;
 
 public class NotFoundException extends ServiceException {
     public NotFoundException(String message) {
-        super(message, HttpStatus.NOT_FOUND);
+        super(message, 404, "NotFound");
     }
 }
