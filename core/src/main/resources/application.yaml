@@ -13,12 +13,13 @@ spring:
     password: ${POSTGRES_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
   ai:
-    openai:
-      api-key: ${SPRING_AI_OPENAI_API_KEY:}
+    openai-sdk:
+      api-key: ${SPRING_AI_OPENAI_SDK_API_KEY:}
+      base-url: ${SPRING_AI_OPENAI_SDK_BASE_URL:}
       chat:
         enabled: ${PLATFORM_AI_COPILOT_ENABLED:false}
         options:
-          model: ${SPRING_AI_OPENAI_CHAT_MODEL:gpt-4o-mini}
+          model: ${SPRING_AI_OPENAI_SDK_CHAT_MODEL:gpt-4o-mini}
     vectorstore:
       pgvector:
         index-type: hnsw

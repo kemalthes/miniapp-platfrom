@@ -4,6 +4,7 @@ import com.kemaless.core.ai.dto.api.AdminCopilotAttachmentRequest;
 import com.kemaless.core.ai.exception.AiUnavailableException;
 import com.kemaless.core.ai.repository.AiChatMessageRepository;
 import com.kemaless.core.model.AiRole;
+import com.openai.errors.PermissionDeniedException;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.memory.ChatMemory;
@@ -45,11 +46,18 @@ public class AdminCopilotServiceImpl {
                 .media(adminCopilotMediaService.toMedia(attachments))
                 .build();
 
-        ChatResponse response = client.prompt()
-                .messages(message)
-                .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, sessionId.toString()))
-                .call()
-                .chatResponse();
+        ChatResponse response;
+        try {
+            response = client.prompt()
+                    .messages(message)
+                    .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, sessionId.toString()))
+                    .call()
+                    .chatResponse();
+        } catch (PermissionDeniedException exception) {
+            throw new AiUnavailableException(
+                    "OpenAI недоступен для текущего региона или сетевого окружения. " +
+                    "Нужен поддерживаемый endpoint/base-url либо совместимый провайдер вроде Ollama/OpenAI-compatible.");
+        }
 
         updateStoredUsage(sessionId, response.getMetadata().getUsage());
         return response.getResult().getOutput().getText();

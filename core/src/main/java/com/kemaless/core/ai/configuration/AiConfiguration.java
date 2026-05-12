@@ -23,25 +23,21 @@ import java.util.function.Function;
 
 @Configuration
 @ConditionalOnProperty(prefix = "platform.ai", name = "copilot.enabled", havingValue = "true")
-@ConditionalOnBean(ChatModel.class)
 public class AiConfiguration {
 
     @Bean
     public ChatClient chatClient(
-            ChatClient.Builder chatClientBuilder,
+            ChatModel chatModel,
             ChatMemory chatMemory,
-            Function<AuditRequest, List<AuditDto>> auditLogFetcherFunction,
             ObjectProvider<QuestionAnswerAdvisor> questionAnswerAdvisor) {
-        var builder = chatClientBuilder
+        var builder = ChatClient.builder(chatModel)
                 .defaultSystem("Ты AI-ассистент администратора корпоративной платформы миниаппов. " +
                         "Твоя задача — анализировать логи, инциденты и настройки доступов. " +
                         "Если просят построить граф, возвращай ответ СТРОГО в формате Mermaid.js " +
                         "внутри блока кода ```mermaid ... ```. " +
-                        "Не придумывай логи, всегда используй доступные функции для запроса в БД. " +
-                        "Когда пользователь спрашивает о проблеме запуска, отказе в доступе или недавнем инциденте, " +
-                        "сначала вызывай инструмент auditLogFetcherFunction. " +
+                        "Не придумывай логи и не утверждай факты, которых нет в истории диалога или контексте. " +
                         "Если в запросе есть контекст из векторного поиска по миниаппам, опирайся на него.")
-                .defaultTools(auditLogFetcherFunction);
+                ;
 
         List<org.springframework.ai.chat.client.advisor.api.Advisor> advisors = new ArrayList<>();
         advisors.add(MessageChatMemoryAdvisor.builder(chatMemory).build());
