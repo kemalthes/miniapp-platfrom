@@ -1,6 +1,6 @@
 package com.kemaless.core.auth.repository;
 
-import com.kemaless.core.auth.entity.Realm;
+import com.kemaless.core.model.Realm;
 import com.kemaless.core.auth.entity.RealmClient;
 import java.util.Optional;
 import java.util.UUID;

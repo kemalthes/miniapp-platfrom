@@ -17,7 +17,11 @@ import org.springframework.context.annotation.Configuration;
 public class AiRagConfiguration {
 
     @Bean
-    public QuestionAnswerAdvisor questionAnswerAdvisor(VectorStore vectorStore, PlatformAiProperties platformAiProperties) {
+    public QuestionAnswerAdvisor questionAnswerAdvisor(
+        VectorStore vectorStore,
+        PlatformAiProperties platformAiProperties
+) {
+
         PlatformAiProperties.Rag rag = platformAiProperties.getRag();
         SearchRequest searchRequest = SearchRequest.builder()
                 .topK(rag.getTopK())

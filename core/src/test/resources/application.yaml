@@ -6,7 +6,7 @@ spring:
     password:
   liquibase:
     enabled: true
-    change-log: db/changelog-master.yml
+    change-log: db/changelog/db.changelog-master.yaml
   jpa:
     hibernate:
       ddl-auto: validate

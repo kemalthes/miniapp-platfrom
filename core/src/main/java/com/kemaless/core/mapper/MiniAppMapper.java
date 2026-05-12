@@ -9,15 +9,11 @@ import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.NullValuePropertyMappingStrategy;
 
-import java.time.LocalDateTime;
-import java.time.OffsetDateTime;
 import java.util.List;
 
 @Mapper(componentModel = "spring", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
 public interface MiniAppMapper {
 
-    @Mapping(target = "entryUrl", source = "baseUrl")
-    @Mapping(target = "backendUrl", constant = "")
     MiniAppResponse toResponse(MiniApp entity);
 
     List<MiniAppResponse> toResponseList(List<MiniApp> entities);
@@ -26,9 +22,8 @@ public interface MiniAppMapper {
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "baseUrl", source = "entryUrl")
+    @Mapping(target = "baseUrl", source = "defaultEntryUrl")
     @Mapping(target = "entryPath", constant = "/")
-    @Mapping(target = "iconUrl", ignore = true)
     @Mapping(target = "themeColor", ignore = true)
     @Mapping(target = "allowedRoles", ignore = true)
     MiniApp toEntity(CreateMiniAppRequest request);
@@ -38,14 +33,9 @@ public interface MiniAppMapper {
     @Mapping(target = "status", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "baseUrl", source = "entryUrl")
+    @Mapping(target = "baseUrl", source = "defaultEntryUrl")
     @Mapping(target = "entryPath", ignore = true)
-    @Mapping(target = "iconUrl", ignore = true)
     @Mapping(target = "themeColor", ignore = true)
     @Mapping(target = "allowedRoles", ignore = true)
     void updateEntityFromRequest(UpdateMiniAppRequest request, @MappingTarget MiniApp entity);
-
-    default LocalDateTime map(OffsetDateTime value) {
-        return value == null ? null : value.toLocalDateTime();
-    }
 }

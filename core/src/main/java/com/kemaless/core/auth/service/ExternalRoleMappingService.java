@@ -3,7 +3,7 @@ package com.kemaless.core.auth.service;
 import com.kemaless.core.auth.dto.AccessContext;
 import com.kemaless.core.auth.dto.LaunchUserContext;
 import com.kemaless.core.auth.entity.ExternalRoleMapping;
-import com.kemaless.core.auth.entity.Realm;
+import com.kemaless.core.model.Realm;
 import com.kemaless.core.auth.entity.RealmRole;
 import com.kemaless.core.auth.exception.AuthException;
 import com.kemaless.core.auth.repository.ExternalRoleMappingRepository;

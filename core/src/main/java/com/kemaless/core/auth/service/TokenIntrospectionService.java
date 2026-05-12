@@ -4,7 +4,7 @@ import com.kemaless.core.auth.dto.MiniAppJwtPrincipal;
 import com.kemaless.core.auth.dto.api.TokenIntrospectionResponse;
 import com.kemaless.core.auth.entity.MiniAppSession;
 import com.kemaless.core.auth.enums.MiniAppSessionStatus;
-import com.kemaless.core.auth.enums.RealmStatus;
+import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.auth.repository.MiniAppSessionRepository;
 import com.kemaless.core.auth.repository.RealmMiniAppAuthRepository;
 import com.kemaless.core.enums.RealmMiniAppStatus;

@@ -45,5 +45,5 @@ public interface RealmMiniAppRepository extends JpaRepository<RealmMiniApp, UUID
     """)
     List<RealmMiniApp> findAllPublishedInActiveRealm(@Param("realmCode") String realmCode);
 
-    boolean existsByMiniAppId();
+    boolean existsByMiniApp_Id(UUID miniAppId);
 }

@@ -1,28 +1,31 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.auth.entity.PlatformUser;
+import com.kemaless.core.auth.enums.GlobalRole;
+import com.kemaless.core.auth.enums.PlatformUserStatus;
+import com.kemaless.core.auth.repository.PlatformUserRepository;
 import com.kemaless.core.dto.request.ChangeAccessRequest;
 import com.kemaless.core.dto.request.CreateUserRequest;
 import com.kemaless.core.dto.request.UpdateUserRequest;
 import com.kemaless.core.dto.response.PageResponse;
 import com.kemaless.core.dto.response.PlatformUserResponse;
-import com.kemaless.core.enums.GlobalRole;
-import com.kemaless.core.enums.UserStatus;
 import com.kemaless.core.exception.error.PlatformUserAlreadyExistException;
 import com.kemaless.core.exception.error.PlatformUserNotFoundException;
 import com.kemaless.core.exception.error.RealmNotFoundException;
-import com.kemaless.core.model.PlatformUser;
 import com.kemaless.core.model.Realm;
-import com.kemaless.core.repository.PlatformUserRepository;
 import com.kemaless.core.repository.RealmRepository;
 import com.kemaless.core.service.interfaces.PlatformUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Slf4j
@@ -32,7 +35,7 @@ public class PlatformUserServiceImpl implements PlatformUserService {
 
     private final PlatformUserRepository userRepository;
     private final RealmRepository realmRepository;
-    private final AuthModuleService authModuleService;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     @Transactional
@@ -49,13 +52,14 @@ public class PlatformUserServiceImpl implements PlatformUserService {
         }
 
         Realm realm = validateAndGetRealm(request.globalRole(), request.realmCode());
-        String passwordHash = authModuleService.hashPassword(request.password());
+        String passwordHash = passwordEncoder.encode(request.password());
 
         PlatformUser user = PlatformUser.builder()
+                .id(UUID.randomUUID())
                 .username(request.username())
                 .email(request.email())
                 .passwordHash(passwordHash)
-                .status(UserStatus.ACTIVE)
+                .status(PlatformUserStatus.ACTIVE)
                 .globalRole(request.globalRole())
                 .realm(realm)
                 .build();
@@ -68,7 +72,13 @@ public class PlatformUserServiceImpl implements PlatformUserService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<PlatformUserResponse> findAll(String search, UserStatus status, GlobalRole role, String realmCode, Pageable pageable) {
+    public PageResponse<PlatformUserResponse> findAll(
+            String search,
+            PlatformUserStatus status,
+            GlobalRole role,
+            String realmCode,
+            Pageable pageable
+    ) {
         log.debug("Fetching users. Search: '{}', Status: '{}', Role: '{}', Realm: '{}'", search, status, role, realmCode);
 
         Page<PlatformUser> page = userRepository.findAllWithFilters(search, status, role, realmCode, pageable);
@@ -93,7 +103,7 @@ public class PlatformUserServiceImpl implements PlatformUserService {
         if (StringUtils.hasText(request.email()) && !request.email().equals(user.getEmail())) {
             if (userRepository.existsByEmail(request.email())) {
                 log.warn("Cannot update. Email already exists: {}", request.email());
-                throw new PlatformUserAlreadyExistException(request);
+                throw new PlatformUserAlreadyExistException(request.email());
             }
             user.setEmail(request.email());
         }
@@ -151,6 +161,9 @@ public class PlatformUserServiceImpl implements PlatformUserService {
     }
 
     private PlatformUserResponse mapToDto(PlatformUser user) {
+        OffsetDateTime createdAt = user.getCreatedAt() == null
+                ? null
+                : OffsetDateTime.ofInstant(user.getCreatedAt(), ZoneOffset.UTC);
         return PlatformUserResponse.builder()
                 .id(user.getId())
                 .username(user.getUsername())
@@ -158,7 +171,7 @@ public class PlatformUserServiceImpl implements PlatformUserService {
                 .status(user.getStatus())
                 .globalRole(user.getGlobalRole())
                 .realmCode(user.getRealm() != null ? user.getRealm().getCode() : null)
-                .createdAt(user.getCreatedAt())
+                .createdAt(createdAt)
                 .build();
     }
 }

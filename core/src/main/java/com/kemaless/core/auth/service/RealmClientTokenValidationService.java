@@ -1,10 +1,10 @@
 package com.kemaless.core.auth.service;
 
 import com.kemaless.core.auth.dto.RealmClientJwtPrincipal;
-import com.kemaless.core.auth.entity.Realm;
+import com.kemaless.core.model.Realm;
 import com.kemaless.core.auth.entity.RealmClient;
 import com.kemaless.core.auth.enums.RealmClientStatus;
-import com.kemaless.core.auth.enums.RealmStatus;
+import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.auth.exception.AuthException;
 import com.kemaless.core.auth.repository.RealmClientRepository;
 import com.kemaless.core.auth.repository.RealmRepository;

@@ -1,6 +1,6 @@
 package com.kemaless.core.dto.request;
 
-import com.kemaless.core.enums.GlobalRole;
+import com.kemaless.core.auth.enums.GlobalRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

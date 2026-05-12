@@ -3,7 +3,7 @@ spring:
     name: core
   liquibase:
     enabled: true
-    change-log: db/changelog-master.yml
+    change-log: db/changelog/db.changelog-master.yaml
   jpa:
     hibernate:
       ddl-auto: validate
@@ -12,8 +12,6 @@ spring:
     username: ${POSTGRES_USERNAME:postgres}
     password: ${POSTGRES_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
-
-  datasource: {}
   ai:
     openai:
       api-key: ${SPRING_AI_OPENAI_API_KEY:}

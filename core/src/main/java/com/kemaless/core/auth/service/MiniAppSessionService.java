@@ -3,7 +3,7 @@ package com.kemaless.core.auth.service;
 import com.kemaless.core.auth.dto.api.HostSessionLogoutRequest;
 import com.kemaless.core.auth.dto.api.SessionLogoutResponse;
 import com.kemaless.core.auth.entity.MiniAppSession;
-import com.kemaless.core.auth.entity.Realm;
+import com.kemaless.core.model.Realm;
 import com.kemaless.core.auth.enums.MiniAppSessionStatus;
 import com.kemaless.core.auth.exception.AuthException;
 import com.kemaless.core.auth.repository.MiniAppSessionRepository;

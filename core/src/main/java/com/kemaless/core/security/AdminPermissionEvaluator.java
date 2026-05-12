@@ -1,9 +1,9 @@
 package com.kemaless.core.security;
 
 import com.kemaless.core.auth.dto.AdminJwtPrincipal;
+import com.kemaless.core.auth.entity.PlatformUser;
 import com.kemaless.core.auth.enums.GlobalRole;
-import com.kemaless.core.model.PlatformUser;
-import com.kemaless.core.repository.PlatformUserRepository;
+import com.kemaless.core.auth.repository.PlatformUserRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;

@@ -3,23 +3,18 @@ package com.kemaless.core.service.interfaces;
 import com.kemaless.core.dto.request.CreateMiniAppRequest;
 import com.kemaless.core.dto.request.UpdateMiniAppRequest;
 import com.kemaless.core.dto.response.MiniAppResponse;
-
-import java.util.List;
-import java.util.UUID;
+import com.kemaless.core.dto.response.PageResponse;
+import org.springframework.data.domain.Pageable;
 
 public interface MiniAppService {
 
-    MiniAppResponse createMiniApp(CreateMiniAppRequest request);
+    MiniAppResponse create(CreateMiniAppRequest request);
 
-    List<MiniAppResponse> getAllMiniApps();
+    PageResponse<MiniAppResponse> findAll(String search, Pageable pageable);
 
-    MiniAppResponse getMiniAppById(UUID id);
+    MiniAppResponse getByCode(String code);
 
-    MiniAppResponse updateMiniApp(UUID id, UpdateMiniAppRequest request);
+    MiniAppResponse update(String code, UpdateMiniAppRequest request);
 
-    void publishMiniApp(UUID id);
-
-    void stopMiniApp(UUID id);
-
-    void deleteMiniApp(UUID id);
+    void delete(String code);
 }

@@ -1,5 +1,7 @@
 package com.kemaless.core.controller;
 
+import com.kemaless.core.auth.enums.GlobalRole;
+import com.kemaless.core.auth.enums.PlatformUserStatus;
 import com.kemaless.core.dto.request.ChangeAccessRequest;
 import com.kemaless.core.dto.request.CreateUserRequest;
 import com.kemaless.core.dto.request.UpdateUserRequest;
@@ -33,8 +35,8 @@ public class PlatformUserController {
     @PreAuthorize("@adminPermissionEvaluator.canListUsers(authentication, #realmCode)")
     public PageResponse<PlatformUserResponse> getUsers(
             @RequestParam(required = false) String search,
-            @RequestParam(required = false) String status,
-            @RequestParam(required = false) String role,
+            @RequestParam(required = false) PlatformUserStatus status,
+            @RequestParam(required = false) GlobalRole role,
             @RequestParam(required = false) String realmCode,
             Pageable pageable) {
         return userService.findAll(search, status, role, realmCode, pageable);

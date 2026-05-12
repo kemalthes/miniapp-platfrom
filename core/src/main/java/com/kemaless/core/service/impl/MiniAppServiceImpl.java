@@ -89,7 +89,7 @@ public class MiniAppServiceImpl implements MiniAppService{
         log.info("Attempting to delete MiniApp: {}", code);
         MiniApp miniApp = getMiniAppOrThrow(code);
 
-        if (realmMiniAppRepository.existsByMiniAppId(miniApp.getId())) {
+        if (realmMiniAppRepository.existsByMiniApp_Id(miniApp.getId())) {
             log.warn("Cannot delete MiniApp '{}' - it is connected to one or more realms", code);
             throw new MiniAppInUseException(code);
         }

@@ -3,7 +3,7 @@ package com.kemaless.core.controller;
 import com.kemaless.core.dto.request.CreateRealmRoleRequest;
 import com.kemaless.core.dto.request.UpdateRealmRoleRequest;
 import com.kemaless.core.dto.response.RealmRoleResponse;
-import com.kemaless.core.service.impl.RealmRoleServiceImpl;
+import com.kemaless.core.service.interfaces.RealmRoleService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

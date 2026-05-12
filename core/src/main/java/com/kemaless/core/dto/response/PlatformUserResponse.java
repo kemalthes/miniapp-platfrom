@@ -1,8 +1,8 @@
 package com.kemaless.core.dto.response;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.kemaless.core.enums.GlobalRole;
-import com.kemaless.core.enums.UserStatus;
+import com.kemaless.core.auth.enums.GlobalRole;
+import com.kemaless.core.auth.enums.PlatformUserStatus;
 import lombok.Builder;
 
 import java.time.OffsetDateTime;
@@ -13,7 +13,7 @@ public record PlatformUserResponse(
         UUID id,
         String username,
         String email,
-        UserStatus status,
+        PlatformUserStatus status,
         GlobalRole globalRole,
         @JsonInclude(JsonInclude.Include.NON_NULL)
         String realmCode,

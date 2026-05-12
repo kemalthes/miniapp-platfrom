@@ -11,7 +11,7 @@ import com.kemaless.core.auth.dto.api.TokenResponse;
 import com.kemaless.core.auth.entity.LaunchTicket;
 import com.kemaless.core.auth.entity.MiniAppSession;
 import com.kemaless.core.auth.enums.MiniAppSessionStatus;
-import com.kemaless.core.auth.enums.RealmStatus;
+import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.auth.exception.AuthException;
 import com.kemaless.core.auth.repository.LaunchTicketRepository;
 import com.kemaless.core.auth.repository.MiniAppSessionRepository;
