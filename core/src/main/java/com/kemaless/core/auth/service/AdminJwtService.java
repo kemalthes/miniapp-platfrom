@@ -30,7 +30,6 @@ public class AdminJwtService {
     private final ObjectMapper objectMapper;
 
     public String createAccessToken(PlatformUser user, String realmCode) {
-        properties.validateBackendSecretKey();
         long issuedAt = Instant.now().getEpochSecond();
         long expiresAt = issuedAt + properties.accessTokenTtlSeconds();
         Map<String, Object> header = Map.of(
@@ -50,7 +49,6 @@ public class AdminJwtService {
     }
 
     public AdminJwtPrincipal validateAccessToken(String token) {
-        properties.validateBackendSecretKey();
         String[] parts = token.split("\\.");
         if (parts.length != 3) {
             throw new AuthException("Invalid access token");

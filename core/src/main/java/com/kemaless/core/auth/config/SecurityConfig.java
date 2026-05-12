@@ -1,6 +1,8 @@
 package com.kemaless.core.auth.config;
 
 import com.kemaless.core.auth.security.AdminJwtAuthenticationFilter;
+import com.kemaless.core.auth.security.AdminJwtAuthenticationFilter;
+import com.kemaless.core.auth.security.RealmClientJwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,7 +26,8 @@ public class SecurityConfig {
 
     private static final String[] PERMIT_ALL = {
             "/api/admin/auth/login",
-            "/api/admin/auth/refresh"
+            "/api/admin/auth/refresh",
+            "/api/realms/*/auth/token"
     };
 
     private static final String[] READ_ONLY_ENDPOINTS = {
@@ -37,7 +40,11 @@ public class SecurityConfig {
     };
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, AdminJwtAuthenticationFilter adminJwtAuthenticationFilter) throws Exception {
+    public SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            AdminJwtAuthenticationFilter adminJwtAuthenticationFilter,
+            RealmClientJwtAuthenticationFilter realmClientJwtAuthenticationFilter
+    ) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
@@ -47,6 +54,7 @@ public class SecurityConfig {
                         .requestMatchers(READ_ONLY_ENDPOINTS).hasAnyRole(ROOT, PLATFORM_ADMIN, PLATFORM_AUDITOR)
                         .anyRequest().authenticated()
                 )
+                .addFilterBefore(realmClientJwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(adminJwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

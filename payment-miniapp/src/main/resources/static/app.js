@@ -40,6 +40,12 @@ function operationTitle(type) {
   return type || "Операция";
 }
 
+function notifyHostBankDataChanged() {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: "KEMALESS_BANK_DATA_CHANGED" }, "*");
+  }
+}
+
 async function exchangeSession() {
   const res = await fetch("/api/session/exchange", {
     method: "POST",
@@ -291,6 +297,7 @@ async function main() {
         form.reset();
         await this.onRefreshAccounts();
         await this.onRefreshOps();
+        notifyHostBankDataChanged();
       } catch (e) {
         this.peerOk = false;
         this.peerMessage = readableError(e, "Не удалось выполнить перевод.");

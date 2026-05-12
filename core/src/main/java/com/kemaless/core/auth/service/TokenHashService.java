@@ -16,7 +16,6 @@ public class TokenHashService {
     private final PlatformAuthProperties properties;
 
     public String hash(String rawToken) {
-        properties.validateBackendSecretKey();
         try {
             Mac mac = Mac.getInstance(HMAC_SHA256);
             mac.init(new SecretKeySpec(properties.backendSecretKey().getBytes(StandardCharsets.UTF_8), HMAC_SHA256));
