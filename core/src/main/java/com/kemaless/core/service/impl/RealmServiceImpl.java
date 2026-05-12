@@ -5,7 +5,6 @@ import com.kemaless.core.dto.request.UpdateRealmRequest;
 import com.kemaless.core.dto.response.*;
 import com.kemaless.core.exception.error.RealmAlreadyExistException;
 import com.kemaless.core.exception.error.RealmNotFoundException;
-import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.service.interfaces.AuthModuleService;
 import com.kemaless.core.service.interfaces.RealmService;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +48,7 @@ public class RealmServiceImpl implements RealmService {
         realm = realmRepository.save(realm);
         log.debug("Realm saved to database with ID: {}", realm.getId());
 
-        var credentials = authModuleService.createDefaultClient(realm.getId());
+        var credentials = authModuleService.createDefaultClient(realm.getCode());
         log.debug("Default client created for realm: {}", realm.getCode());
 
 
@@ -155,7 +154,7 @@ public class RealmServiceImpl implements RealmService {
                 });
 
         realm.setStatus(RealmStatus.DELETED);
-        authModuleService.disableAllClients(realm.getId());
+        authModuleService.disableAllClients(realm.getCode());
         realmRepository.save(realm);
 
         log.info("Successfully soft deleted realm: {}", realmCode);

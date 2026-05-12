@@ -11,7 +11,7 @@ import java.util.UUID;
 @Repository
 public interface RealmClientRepository extends JpaRepository<RealmClient, UUID> {
 
-    List<RealmClient> findByRealm_Id(UUID realmId);
+    List<RealmClient> findByRealm_Code(String realmCode);
 
     List<RealmClient> findAllByRealmCode(String realmCode);
 

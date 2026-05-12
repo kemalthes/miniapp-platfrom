@@ -1,6 +1,9 @@
 package com.kemaless.core.service.impl;
 
+import com.kemaless.core.auth.service.RealmClientSecretService;
 import com.kemaless.core.enums.ClientStatus;
+import com.kemaless.core.exception.error.RealmClientAlreadyExistException;
+import com.kemaless.core.exception.error.RealmNotFoundException;
 import com.kemaless.core.model.Realm;
 import com.kemaless.core.model.RealmClient;
 import com.kemaless.core.repository.RealmClientRepository;
@@ -9,12 +12,10 @@ import com.kemaless.core.service.auth.DefaultRealmClientCredentials;
 import com.kemaless.core.service.auth.GeneratedClientSecret;
 import com.kemaless.core.service.interfaces.AuthModuleService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,23 +23,23 @@ public class AuthModuleServiceImpl implements AuthModuleService {
 
     private final RealmRepository realmRepository;
     private final RealmClientRepository realmClientRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final RealmClientSecretService realmClientSecretService;
 
     @Override
     public GeneratedClientSecret generateSecret() {
-        String raw = UUID.randomUUID().toString().replace("-", "") + UUID.randomUUID().toString().replace("-", "");
-        return new GeneratedClientSecret(raw, passwordEncoder.encode(raw));
+        String raw = realmClientSecretService.generateSecret();
+        return new GeneratedClientSecret(raw, realmClientSecretService.hashSecret(raw));
     }
 
     @Override
     @Transactional
-    public DefaultRealmClientCredentials createDefaultClient(UUID realmId) {
-        Realm realm = realmRepository.findById(realmId)
-                .orElseThrow(() -> new IllegalStateException("Realm not found: " + realmId));
+    public DefaultRealmClientCredentials createDefaultClient(String realmCode) {
+        Realm realm = realmRepository.findByCode(realmCode)
+                .orElseThrow(() -> new RealmNotFoundException(realmCode));
 
         String clientId = "default-" + realm.getCode();
         if (realmClientRepository.existsByClientId(clientId)) {
-            throw new IllegalStateException("Default client already exists for realm " + realm.getCode());
+            throw new RealmClientAlreadyExistException(clientId);
         }
 
         GeneratedClientSecret secret = generateSecret();
@@ -55,8 +56,8 @@ public class AuthModuleServiceImpl implements AuthModuleService {
 
     @Override
     @Transactional
-    public void disableAllClients(UUID realmId) {
-        List<RealmClient> clients = realmClientRepository.findByRealm_Id(realmId);
+    public void disableAllClients(String realmCode) {
+        List<RealmClient> clients = realmClientRepository.findByRealm_Code(realmCode);
         for (RealmClient client : clients) {
             client.setStatus(ClientStatus.BLOCKED);
         }

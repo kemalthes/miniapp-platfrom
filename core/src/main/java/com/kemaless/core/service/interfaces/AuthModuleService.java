@@ -3,13 +3,12 @@ package com.kemaless.core.service.interfaces;
 import com.kemaless.core.service.auth.DefaultRealmClientCredentials;
 import com.kemaless.core.service.auth.GeneratedClientSecret;
 
-import java.util.UUID;
 
 public interface AuthModuleService {
 
     GeneratedClientSecret generateSecret();
 
-    DefaultRealmClientCredentials createDefaultClient(UUID realmId);
+    DefaultRealmClientCredentials createDefaultClient(String realmCode);
 
-    void disableAllClients(UUID realmId);
+    void disableAllClients(String realmCode);
 }
