@@ -30,9 +30,8 @@ public class HealthController {
         return Map.ofEntries(
                 Map.entry("code", properties.defaultMiniAppCode()),
                 Map.entry("name", "Платежный сервис"),
-                Map.entry("description", "Переводы клиентам и просмотр операций Kemaless Bank через SSO webview."),
+                Map.entry("description", "Переводы клиентам и просмотр операций через SSO webview host-приложения."),
                 Map.entry("version", "1.0.0"),
-                Map.entry("status", "PUBLISHED"),
                 Map.entry("launch", Map.of(
                         "url", "/start",
                         "mode", "iframe",
@@ -42,13 +41,13 @@ public class HealthController {
                         "exchangeEndpoint", "/api/session/exchange",
                         "ticketTtlSeconds", 60)),
                 Map.entry("capabilities", List.of("payments.peer-transfer", "accounts.read", "operations.read")),
-                Map.entry("permissions", List.of("bank.accounts.read", "bank.operations.read", "bank.transfers.peer.write")),
+                Map.entry("permissions", List.of("host.accounts.read", "host.operations.read", "host.transfers.peer.write")),
                 Map.entry("endpoints", Map.of(
                         "health", "/api/health",
                         "manifest", "/api/miniapp/manifest",
                         "sessionExchange", "/api/session/exchange")),
                 Map.entry("embedding", Map.of(
-                        "frameAncestors", List.of("Kemaless Bank host"),
+                        "frameAncestors", List.of("configured by host deployment"),
                         "sandbox", "allow-scripts allow-forms allow-same-origin allow-popups allow-downloads")));
     }
 }

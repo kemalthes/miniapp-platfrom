@@ -51,11 +51,8 @@ async function exchangeSession() {
                 miniAppCode: miniAppCodeParam || undefined
             })
         });
-    } catch {
-        return null;
-    }
-    if (res.status === 404) {
-        return null;
+    } catch (e) {
+        throw new Error("Платежный сервис не смог обратиться к SSO. Попробуйте открыть miniapp заново.");
     }
     if (!res.ok) {
         let detail = res.statusText;
@@ -66,19 +63,13 @@ async function exchangeSession() {
         throw new Error(detail || "Не удалось создать miniapp-сессию");
     }
     if (res.status === 204) {
-        return null;
+        throw new Error("Платформа не вернула miniapp-сессию");
     }
     const text = await res.text();
-    return text ? JSON.parse(text) : null;
-}
-
-function frontendOnlySession() {
-    return {
-        user: null,
-        miniApp: {
-            code: miniAppCodeParam || "frontend-only"
-        }
-    };
+    if (!text) {
+        throw new Error("Платформа вернула пустую miniapp-сессию");
+    }
+    return JSON.parse(text);
 }
 
 async function fetchJson(path, options = {}) {
@@ -132,7 +123,7 @@ function render(root, session, state) {
     const who =
         bankUser && bankUser.username
             ? `${esc(bankUser.username)} (${esc(bankUser.fullName || "")})`
-            : esc(user?.externalUserId || "frontend-only");
+            : esc(user?.externalUserId || "unknown");
     const accountsOptions = (state.accounts || [])
         .filter((a) => a.status === "ACTIVE")
         .map(
@@ -238,9 +229,17 @@ async function main() {
 
     let session;
     try {
-        session = (await exchangeSession()) || frontendOnlySession();
+        session = await exchangeSession();
         miniappAccessToken = session.accessToken || null;
+        window.parent?.postMessage({ type: "MINIAPP_READY" }, "*");
     } catch (e) {
+        window.parent?.postMessage({
+            type: "ERROR",
+            payload: {
+                code: "AUTH_FAILED",
+                message: readableError(e, "Не удалось войти в miniapp.")
+            }
+        }, "*");
         root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">${esc(readableError(e, "Не удалось войти в miniapp."))}</p><p class="muted">Закройте окно и откройте сервис из раздела Miniapps в Kemaless Bank заново.</p></section></div>`;
         return;
     }
@@ -325,6 +324,7 @@ async function main() {
                 });
                 this.peerOk = true;
                 this.peerMessage = "Перевод выполнен.";
+                window.parent?.postMessage({ type: "KEMALESS_BANK_DATA_CHANGED" }, "*");
                 form.reset();
                 await this.onRefreshAccounts();
                 await this.onRefreshOps();

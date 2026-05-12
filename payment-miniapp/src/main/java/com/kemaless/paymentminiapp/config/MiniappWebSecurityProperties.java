@@ -8,10 +8,10 @@ public record MiniappWebSecurityProperties(List<String> allowedOrigins, List<Str
 
     public MiniappWebSecurityProperties {
         allowedOrigins = allowedOrigins == null || allowedOrigins.isEmpty()
-                ? List.of("http://localhost:5173", "http://localhost:8080")
-                : List.copyOf(allowedOrigins);
+                ? List.of()
+                : allowedOrigins.stream().filter(v -> v != null && !v.isBlank()).toList();
         frameAncestors = frameAncestors == null || frameAncestors.isEmpty()
-                ? List.of("'self'", "http://localhost:5173", "http://localhost:8080")
-                : List.copyOf(frameAncestors);
+                ? List.of("'self'")
+                : frameAncestors.stream().filter(v -> v != null && !v.isBlank()).toList();
     }
 }

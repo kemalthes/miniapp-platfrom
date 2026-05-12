@@ -1,11 +1,15 @@
 spring:
   application:
     name: kemaless-bank
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5431/kemaless_bank_db}
+    url: ${BANK_SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5431/kemaless_bank_db}
     driver-class-name: org.postgresql.Driver
-    username: ${SPRING_DATASOURCE_USERNAME:postgres}
-    password: ${SPRING_DATASOURCE_PASSWORD:root}
+    username: ${BANK_SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${BANK_SPRING_DATASOURCE_PASSWORD:root}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -14,7 +18,7 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${BANK_SERVER_PORT:8080}
   error:
     include-message: never
     include-binding-errors: never
@@ -37,7 +41,7 @@ logging:
 bank:
   jwt:
     issuer: ${BANK_JWT_ISSUER:kemaless-bank}
-    secret: ${BANK_JWT_SECRET:2FTQErHPMDI66u335zxKWaVAohNwNZehJ6xM5qP9WKO}
+    secret: ${BANK_JWT_SECRET:}
     access-token-ttl: ${BANK_ACCESS_TOKEN_TTL:PT30M}
     refresh-token-ttl: ${BANK_REFRESH_TOKEN_TTL:P14D}
   public-ui-url: ${BANK_PUBLIC_UI_URL:http://localhost:5173}
@@ -49,19 +53,17 @@ bank:
       - "http://192.168.*.*:*"
       - "http://10.*.*.*:*"
       - "http://172.*.*.*:*"
+  csp:
+    frame-src: ${BANK_CSP_FRAME_SRC:'self'}
+  miniapp-api:
+    allowed-codes: ${BANK_MINIAPP_API_ALLOWED_CODES:}
+
+miniapp:
   platform:
-    enabled: ${PLATFORM_ENABLED:false}
-    base-url: ${PLATFORM_BASE_URL:http://localhost:8090}
-    realm-code: ${PLATFORM_REALM_CODE:}
-    client-id: ${PLATFORM_CLIENT_ID:}
-    client-secret: ${PLATFORM_CLIENT_SECRET:}
-    connect-timeout: ${PLATFORM_CONNECT_TIMEOUT:PT5S}
-    read-timeout: ${PLATFORM_READ_TIMEOUT:PT30S}
-  demo-miniapps:
-    enabled: ${BANK_DEMO_MINIAPPS_ENABLED:true}
-    items:
-      - code: payment-service
-        name: Платежный сервис
-        description: Переводы клиентам и просмотр операций через хост Kemaless Bank (SSO + мост).
-        icon-url: ""
-        launch-base-url: ${BANK_PAYMENT_MINIAPP_URL:http://localhost:8091/start}
+    enabled: ${MINIAPP_PLATFORM_ENABLED:false}
+    url: ${MINIAPP_PLATFORM_URL:}
+    realm-code: ${MINIAPP_REALM_CODE:}
+    client-id: ${MINIAPP_CLIENT_ID:}
+    client-secret: ${MINIAPP_CLIENT_SECRET:}
+    connect-timeout: ${MINIAPP_PLATFORM_CONNECT_TIMEOUT:PT5S}
+    read-timeout: ${MINIAPP_PLATFORM_READ_TIMEOUT:PT30S}

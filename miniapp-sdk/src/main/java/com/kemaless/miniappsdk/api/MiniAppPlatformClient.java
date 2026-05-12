@@ -8,6 +8,7 @@ import java.util.Objects;
 import com.kemaless.miniappsdk.api.dto.LaunchResult;
 import com.kemaless.miniappsdk.api.dto.MiniAppInfo;
 import com.kemaless.miniappsdk.api.dto.MiniAppLaunchRequest;
+import com.kemaless.miniappsdk.api.dto.TokenIntrospectionResult;
 import com.kemaless.miniappsdk.api.dto.UserContext;
 import com.kemaless.miniappsdk.impl.MiniAppPlatformClientImpl;
 
@@ -30,6 +31,8 @@ public interface MiniAppPlatformClient {
     LaunchResult launchMiniApp(String miniAppCode, MiniAppLaunchRequest request);
 
     void logoutUser(String externalUserId);
+
+    TokenIntrospectionResult introspectToken(String token);
 
     void trackEvent(String miniAppCode, String eventName, Map<String, Object> payload);
 }

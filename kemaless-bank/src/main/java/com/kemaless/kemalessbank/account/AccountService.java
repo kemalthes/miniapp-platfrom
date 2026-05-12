@@ -26,7 +26,7 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public List<BankAccount> findUserAccounts(String username) {
-        return accountRepository.findAllByUserOrderByIdAsc(userService.requireByUsername(username));
+        return accountRepository.findAllVisibleByUser(userService.requireByUsername(username));
     }
 
     @Transactional(readOnly = true)
@@ -54,6 +54,9 @@ public class AccountService {
         BankAccount account = requireUserAccount(username, accountId);
         if (account.getStatus() != AccountStatus.ACTIVE) {
             throw new BadRequestException("Закрыть можно только активный счет");
+        }
+        if (accountRepository.countByUserAndStatus(account.getUser(), AccountStatus.ACTIVE) <= 1) {
+            throw new BadRequestException("Нельзя закрыть последний активный счет");
         }
         if (account.getBalance().compareTo(BigDecimal.ZERO) != 0) {
             throw new BadRequestException("Закрыть можно только счет с нулевым балансом");

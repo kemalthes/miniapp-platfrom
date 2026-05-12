@@ -6,7 +6,7 @@ function resolveApiBaseUrl() {
   if (import.meta.env.DEV) {
     return "";
   }
-  return "http://localhost:8080";
+  return "";
 }
 
 const API_BASE_URL = resolveApiBaseUrl();

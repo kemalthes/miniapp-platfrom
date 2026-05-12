@@ -5,6 +5,7 @@ import com.kemaless.miniappsdk.api.dto.HostToken;
 import com.kemaless.miniappsdk.api.dto.LaunchResult;
 import com.kemaless.miniappsdk.api.dto.MiniAppInfo;
 import com.kemaless.miniappsdk.api.dto.MiniAppLaunchRequest;
+import com.kemaless.miniappsdk.api.dto.TokenIntrospectionResult;
 import com.kemaless.miniappsdk.api.dto.response.HostTokenResponse;
 import com.kemaless.miniappsdk.exception.RealmException;
 import lombok.Builder;
@@ -230,6 +231,25 @@ public class MiniAppPlatformClientImpl implements MiniAppPlatformClient {
                             HttpStatus.valueOf(res.getStatusCode().value()));
                 })
                 .toBodilessEntity();
+    }
+
+    @Override
+    public TokenIntrospectionResult introspectToken(String token) {
+        if (token == null || token.isBlank()) {
+            return TokenIntrospectionResult.builder().active(false).build();
+        }
+
+        TokenIntrospectionResult result = restClient.post()
+                .uri("/api/realms/{realmCode}/auth/introspect", realmCode)
+                .body(Map.of("token", token))
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (req, res) -> {
+                    throw new RealmException("Failed to introspect mini-app token. Status: " + res.getStatusCode(),
+                            HttpStatus.valueOf(res.getStatusCode().value()));
+                })
+                .body(TokenIntrospectionResult.class);
+
+        return result == null ? TokenIntrospectionResult.builder().active(false).build() : result;
     }
 
     @Override

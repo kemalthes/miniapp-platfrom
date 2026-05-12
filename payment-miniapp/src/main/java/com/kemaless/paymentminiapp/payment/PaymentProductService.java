@@ -21,13 +21,13 @@ public class PaymentProductService {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentProductService.class);
 
-    private final RestClient bank;
+    private final RestClient hostApi;
     private final ObjectMapper objectMapper;
 
     public PaymentProductService(
-            @Qualifier("bankRestClient") RestClient bank,
+            @Qualifier("hostApiRestClient") RestClient hostApi,
             ObjectMapper objectMapper) {
-        this.bank = bank;
+        this.hostApi = hostApi;
         this.objectMapper = objectMapper;
     }
 
@@ -79,14 +79,14 @@ public class PaymentProductService {
     private JsonNode get(String path, String authorization, JsonNode fallback) {
         requireBearer(authorization);
         try {
-            String body = bank.get()
+            String body = hostApi.get()
                     .uri(path)
                     .header(HttpHeaders.AUTHORIZATION, authorization)
                     .retrieve()
                     .body(String.class);
             return parseJson(body);
         } catch (ResourceAccessException e) {
-            log.warn("Bank backend is unavailable, miniapp backend request ignored: method=GET path={} reason={}", path, e.getMessage());
+            log.warn("Host API is unavailable, miniapp backend request ignored: method=GET path={} reason={}", path, e.getMessage());
             return fallback;
         }
     }
@@ -94,7 +94,7 @@ public class PaymentProductService {
     private JsonNode postJson(String path, String authorization, Object body) {
         requireBearer(authorization);
         try {
-            String raw = bank.post()
+            String raw = hostApi.post()
                     .uri(path)
                     .header(HttpHeaders.AUTHORIZATION, authorization)
                     .contentType(MediaType.APPLICATION_JSON)
@@ -103,7 +103,7 @@ public class PaymentProductService {
                     .body(String.class);
             return parseJson(raw);
         } catch (ResourceAccessException e) {
-            log.warn("Bank backend is unavailable, miniapp backend request ignored: method=POST path={} reason={}", path, e.getMessage());
+            log.warn("Host API is unavailable, miniapp backend request ignored: method=POST path={} reason={}", path, e.getMessage());
             return objectMapper.createObjectNode().put("ignored", true);
         }
     }
@@ -115,14 +115,14 @@ public class PaymentProductService {
         try {
             return objectMapper.readTree(body);
         } catch (Exception e) {
-            throw new BadRequestException("Не удалось разобрать ответ банка");
+            throw new BadRequestException("Не удалось разобрать ответ host API");
         }
     }
 
     private static void requireBearer(String authorization) {
         if (authorization == null || authorization.isBlank()) {
             throw new UnauthorizedException(
-                    "Нет miniapp-сессии. Откройте сервис из Kemaless Bank, чтобы пройти SSO.");
+                    "Нет miniapp-сессии. Откройте сервис из host-приложения, чтобы пройти SSO.");
         }
         if (!authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
             throw new UnauthorizedException("Ожидается заголовок Authorization: Bearer <miniapp_access_token>");
