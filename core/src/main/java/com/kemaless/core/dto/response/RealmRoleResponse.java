@@ -9,6 +9,5 @@ public record RealmRoleResponse(
         String code,
         String name,
         String description,
-        long usedInPoliciesCount,
         OffsetDateTime createdAt
 ) {}
