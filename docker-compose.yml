@@ -1,30 +1,24 @@
 services:
-  spring-base:
+  admin-platform:
     build:
-      context: .
+      context: ./core
       dockerfile: Dockerfile
-    image: kemaless/miniapp-base-image:1.0
-
-#  admin-platform:
-#    build:
-#      context: ./core
-#      dockerfile: Dockerfile
-#      args:
-#        JAR_FILE: target/core-1.0.0-SNAPSHOT.jar
-#    container_name: admin-service
-#    ports:
-#      - "${SERVER_PORT:-8080}:8080"
-#    environment:
-#      - PLATFORM_ADMIN_USERNAME=admin
-#      - PLATFORM_ADMIN_PASSWORD=strong-password
-#      - POSTGRES_DATABASE_PORT=localhost
-#      - POSTGRES_DATABASE_HOST=15432
-#      - POSTGRES_USERNAME=postgres
-#      - POSTGRES_PASSWORD=postgres
-#    depends_on:
-#      - postgres
-#    networks:
-#      - miniapp-net
+      args:
+        JAR_FILE: target/core-1.0.0-SNAPSHOT.jar
+    container_name: admin-service
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    environment:
+      - PLATFORM_ADMIN_USERNAME=admin
+      - PLATFORM_ADMIN_PASSWORD=strong-password
+      - POSTGRES_DATABASE_PORT=localhost
+      - POSTGRES_DATABASE_HOST=15432
+      - POSTGRES_USERNAME=postgres
+      - POSTGRES_PASSWORD=postgres
+    depends_on:
+      - postgres
+    networks:
+      - miniapp-net
 
   postgres:
     image: postgres:16-alpine

@@ -35,13 +35,11 @@ public class ExternalRoleMappingService {
                     .map(RealmRole::getCode)
                     .forEach(mappedRoles::add);
         }
-        if (mappedRoles.size() > 1) {
-            throw new AuthException("Ambiguous realm role mapping");
-        }
         return new AccessContext(
                 launchUserContext.externalUserId(),
                 launchUserContext.email(),
-                mappedRoles.stream().findFirst().orElse(null),
+                List.copyOf(mappedRoles),
+                safeList(launchUserContext.groups()),
                 safeMap(launchUserContext.attributes())
         );
     }

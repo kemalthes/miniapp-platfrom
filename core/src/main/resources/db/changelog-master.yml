@@ -3,3 +3,5 @@ databaseChangeLog:
       file: db/changes/1-admin-auth-schema.sql
   - include:
       file: db/changes/2-core-schema.sql
+  - include:
+      file: db/changes/2-miniapp-auth-schema.sql

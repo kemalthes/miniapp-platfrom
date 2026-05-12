@@ -7,6 +7,7 @@ public record LaunchUserContext(
         String externalUserId,
         String email,
         List<String> externalRoles,
+        List<String> groups,
         Map<String, Object> attributes
 ) {
 }

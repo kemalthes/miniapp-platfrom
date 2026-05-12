@@ -28,3 +28,5 @@ platform:
     backend-secret-key: test-secret-key-with-at-least-32-chars
     access-token-ttl-seconds: 900
     refresh-token-ttl-seconds: 2592000
+    launch-ticket-ttl-seconds: 60
+    miniapp-refresh-token-ttl-seconds: 2592000

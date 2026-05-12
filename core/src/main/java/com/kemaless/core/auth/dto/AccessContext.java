@@ -1,11 +1,13 @@
 package com.kemaless.core.auth.dto;
 
 import java.util.Map;
+import java.util.List;
 
 public record AccessContext(
         String externalUserId,
         String email,
-        String realmRole,
+        List<String> realmRoles,
+        List<String> groups,
         Map<String, Object> attributes
 ) {
 }
