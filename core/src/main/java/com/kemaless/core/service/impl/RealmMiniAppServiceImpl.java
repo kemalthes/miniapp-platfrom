@@ -1,5 +1,14 @@
 package com.kemaless.core.service.impl;
 
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
 import com.kemaless.core.audit.domain.AuditAction;
 import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.dto.request.AccessPolicyRequest;
@@ -10,24 +19,25 @@ import com.kemaless.core.dto.response.PageResponse;
 import com.kemaless.core.dto.response.RealmMiniAppListItemResponse;
 import com.kemaless.core.dto.response.RealmMiniAppResponse;
 import com.kemaless.core.enums.AccessType;
+import com.kemaless.core.enums.AppStatus;
 import com.kemaless.core.enums.RealmMiniAppStatus;
-import com.kemaless.core.exception.error.*;
-import com.kemaless.core.model.*;
+import com.kemaless.core.exception.error.InvalidAccessPolicyException;
+import com.kemaless.core.exception.error.RealmMiniAppAlreadyExistException;
+import com.kemaless.core.exception.error.RealmMiniAppNotFoundException;
+import com.kemaless.core.exception.error.RealmNotFoundException;
+import com.kemaless.core.model.AccessPolicy;
+import com.kemaless.core.model.MiniApp;
+import com.kemaless.core.model.Realm;
+import com.kemaless.core.model.RealmMiniApp;
+import com.kemaless.core.model.RealmRole;
 import com.kemaless.core.repository.MiniAppRepository;
 import com.kemaless.core.repository.RealmMiniAppRepository;
 import com.kemaless.core.repository.RealmRepository;
 import com.kemaless.core.repository.RealmRoleRepository;
 import com.kemaless.core.service.interfaces.RealmMiniAppService;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
-
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -48,7 +58,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
                 .orElseThrow(() -> new RealmNotFoundException(realmCode));
 
         MiniApp globalApp = miniAppRepository.findByCode(request.miniAppCode())
-                .orElseThrow(() -> new MiniAppNotFoundException(request.miniAppCode()));
+                .orElseGet(() -> createGlobalMiniAppForConnect(request));
 
         if (realmMiniAppRepository.existsByRealmCodeAndMiniAppCodeAndStatusNot(realmCode, globalApp.getCode(), RealmMiniAppStatus.DELETED)) {
             throw new RealmMiniAppAlreadyExistException(realmCode, globalApp.getCode());
@@ -83,6 +93,28 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
         auditService.write(realmCode, AuditAction.MINIAPP_CONNECTED_TO_REALM.name(), "REALM_MINIAPP", globalApp.getCode());
 
         return mapToDetailResponse(realmMiniApp);
+    }
+
+    private MiniApp createGlobalMiniAppForConnect(ConnectMiniAppRequest request) {
+        if (!StringUtils.hasText(request.entryUrl())) {
+            throw new InvalidAccessPolicyException(
+                    "entryUrl is required when miniApp '%s' is created during connect".formatted(request.miniAppCode())
+            );
+        }
+
+        MiniApp miniApp = MiniApp.builder()
+                .code(request.miniAppCode())
+                .name(request.miniAppCode())
+                .baseUrl(request.entryUrl())
+                .defaultEntryUrl(request.entryUrl())
+                .defaultBackendUrl(request.backendUrl())
+                .entryPath("/")
+                .status(AppStatus.DRAFT)
+                .build();
+
+        miniApp = miniAppRepository.save(miniApp);
+        auditService.write(null, AuditAction.MINIAPP_CREATED.name(), "MINIAPP", miniApp.getCode());
+        return miniApp;
     }
 
     @Transactional(readOnly = true)

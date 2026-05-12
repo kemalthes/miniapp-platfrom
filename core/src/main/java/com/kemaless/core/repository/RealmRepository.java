@@ -1,6 +1,7 @@
 package com.kemaless.core.repository;
 
 import com.kemaless.core.dto.response.RealmListItemResponse;
+import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.model.Realm;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -28,13 +29,12 @@ public interface RealmRepository extends JpaRepository<Realm, UUID> {
         )
         FROM Realm r
         WHERE r.status != com.kemaless.core.enums.RealmStatus.DELETED
-        AND (:status IS NULL OR CAST(r.status AS string) = :status)
-        AND (:search IS NULL OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%')) 
-                             OR LOWER(r.code) LIKE LOWER(CONCAT('%', :search, '%')))
+        AND (:status IS NULL OR r.status = :status)
+        AND (:searchPattern IS NULL OR r.name LIKE :searchPattern OR r.code LIKE :searchPattern)
     """)
     Page<RealmListItemResponse> findAllWithCounts(
-            @Param("search") String search,
-            @Param("status") String status,
+            @Param("searchPattern") String searchPattern,
+            @Param("status") RealmStatus status,
             Pageable pageable
     );
 

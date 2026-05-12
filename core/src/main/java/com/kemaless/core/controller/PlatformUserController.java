@@ -26,9 +26,9 @@ public class PlatformUserController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @PreAuthorize("@adminPermissionEvaluator.canCreateUser(authentication, #request.realmCode())")
-    public PlatformUserResponse createUser(@Valid @RequestBody CreateUserRequest request) {
-        return userService.create(request);
+    @PreAuthorize("@adminPermissionEvaluator.canCreateUser(authentication, #body.realmCode())")
+    public PlatformUserResponse createUser(@Valid @RequestBody CreateUserRequest body) {
+        return userService.create(body);
     }
 
     @GetMapping
@@ -52,15 +52,15 @@ public class PlatformUserController {
     @PreAuthorize("@adminPermissionEvaluator.canUpdateUser(authentication, #userId)")
     public PlatformUserResponse updateUser(
             @PathVariable UUID userId,
-            @Valid @RequestBody UpdateUserRequest request) {
-        return userService.update(userId, request);
+            @Valid @RequestBody UpdateUserRequest body) {
+        return userService.update(userId, body);
     }
 
     @PutMapping("/{userId}/access")
-    @PreAuthorize("@adminPermissionEvaluator.canChangeUserAccess(authentication, #userId, #request.realmCode())")
+    @PreAuthorize("@adminPermissionEvaluator.canChangeUserAccess(authentication, #userId, #body.realmCode())")
     public PlatformUserResponse changeUserAccess(
             @PathVariable UUID userId,
-            @Valid @RequestBody ChangeAccessRequest request) {
-        return userService.changeAccess(userId, request);
+            @Valid @RequestBody ChangeAccessRequest body) {
+        return userService.changeAccess(userId, body);
     }
 }

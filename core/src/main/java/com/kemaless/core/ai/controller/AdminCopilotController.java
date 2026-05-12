@@ -1,25 +1,27 @@
 package com.kemaless.core.ai.controller;
 
+import java.util.List;
+
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
 import com.kemaless.core.ai.config.AiAvailabilityRegistry;
 import com.kemaless.core.ai.dto.api.AdminCopilotAttachmentRequest;
-import com.kemaless.core.ai.dto.api.AdminCopilotMediaUploadResponse;
 import com.kemaless.core.ai.dto.api.AdminCopilotChatRequest;
 import com.kemaless.core.ai.dto.api.AdminCopilotChatResponse;
+import com.kemaless.core.ai.dto.api.AdminCopilotMediaUploadResponse;
 import com.kemaless.core.ai.exception.AiUnavailableException;
 import com.kemaless.core.ai.exception.MediaStorageUnavailableException;
 import com.kemaless.core.ai.service.AdminCopilotMediaService;
 import com.kemaless.core.ai.service.AdminCopilotServiceImpl;
 import com.kemaless.core.auth.dto.AdminJwtPrincipal;
-import jakarta.validation.Valid;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/admin/copilot")

@@ -49,6 +49,16 @@ public class AdminPermissionEvaluator {
         return canManageRealm(authentication, realmCode);
     }
 
+    public boolean canCreateUser(Authentication authentication, String requestRealmCode) {
+        if (!isAuthenticated(authentication)) {
+            return false;
+        }
+        if (!StringUtils.hasText(requestRealmCode)) {
+            return isRoot(authentication);
+        }
+        return canManageUserInRealm(authentication, requestRealmCode);
+    }
+
     public boolean canListUsers(Authentication authentication, String realmCode) {
         return isRoot(authentication) || isPlatformAdminInRealm(authentication, realmCode);
     }

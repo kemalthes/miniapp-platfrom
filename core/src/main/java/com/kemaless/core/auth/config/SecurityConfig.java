@@ -2,6 +2,7 @@ package com.kemaless.core.auth.config;
 
 import com.kemaless.core.auth.security.AdminJwtAuthenticationFilter;
 import com.kemaless.core.auth.security.RealmClientJwtAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -20,6 +21,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.security.SecureRandom;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Stream;
 
 @Configuration
 @EnableWebSecurity
@@ -48,6 +50,8 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .authorizeHttpRequests(auth -> auth
+                        // OPTIONS preflight must be anonymous; otherwise the browser reports a CORS failure.
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, PERMIT_ALL).permitAll()
                         .requestMatchers(HttpMethod.POST, PERMIT_ALL).permitAll()
                         .anyRequest().authenticated()
@@ -58,12 +62,23 @@ public class SecurityConfig {
     }
 
     @Bean
-    public CorsConfigurationSource corsConfigurationSource() {
+    public CorsConfigurationSource corsConfigurationSource(
+            @Value("${platform.web.cors.allowed-origin-patterns:http://localhost:*,http://127.0.0.1:*,https://localhost:*}") String allowedOriginPatternsProperty
+    ) {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("*"));
+        List<String> patterns = Stream.of(allowedOriginPatternsProperty.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+        configuration.setAllowedOriginPatterns(
+                patterns.isEmpty()
+                        ? List.of("http://localhost:*", "http://127.0.0.1:*", "https://localhost:*")
+                        : patterns
+        );
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
+        configuration.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

@@ -1,8 +1,9 @@
 package com.kemaless.core.repository;
 
-import com.kemaless.core.enums.RealmMiniAppStatus;
-import com.kemaless.core.model.MiniApp;
-import com.kemaless.core.model.RealmMiniApp;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,9 +11,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import com.kemaless.core.enums.RealmMiniAppStatus;
+import com.kemaless.core.model.RealmMiniApp;
 
 @Repository
 public interface RealmMiniAppRepository extends JpaRepository<RealmMiniApp, UUID> {
