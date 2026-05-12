@@ -1,5 +1,6 @@
 package com.kemaless.core.model;
 
+import com.kemaless.core.enums.ClientStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -9,7 +10,6 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.OffsetDateTime;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -37,9 +37,6 @@ public class RealmClient {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
     private ClientStatus status;
-
-    @Column(columnDefinition = "jsonb")
-    private List<String> scopes;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

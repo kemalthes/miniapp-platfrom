@@ -1,5 +1,6 @@
 package com.kemaless.core.model;
 
+import com.kemaless.core.enums.RealmStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

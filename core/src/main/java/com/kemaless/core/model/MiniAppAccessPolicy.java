@@ -1,12 +1,16 @@
 package com.kemaless.core.model;
 
+import com.kemaless.core.enums.AccessType;
+import com.kemaless.core.enums.RoleMatchMode;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -44,6 +48,7 @@ public class MiniAppAccessPolicy {
     private List<String> requiredGroups;
 
     @Column(name = "required_attributes", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
     private Map<String, Object> requiredAttributes;
 
     @CreationTimestamp

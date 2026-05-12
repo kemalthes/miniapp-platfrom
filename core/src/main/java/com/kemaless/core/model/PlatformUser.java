@@ -1,5 +1,7 @@
 package com.kemaless.core.model;
 
+import com.kemaless.core.enums.GlobalRole;
+import com.kemaless.core.enums.UserStatus;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -30,6 +32,14 @@ public class PlatformUser {
 
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "global_role", nullable = false)
+    private GlobalRole globalRole;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "realm_id")
+    private Realm realm;
 
     @Column(nullable = false)
     private UserStatus status;

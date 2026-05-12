@@ -7,6 +7,5 @@ import java.util.List;
 @Builder
 public record CreateRealmClientResponse(
         String clientId,
-        String clientSecret,
-        List<String> scopes
+        String clientSecret
 ) {}

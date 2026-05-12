@@ -12,12 +12,13 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "realm_roles", uniqueConstraints = {@UniqueConstraint(columnNames = {"realm_id", "code"})})
+@Table(name = "realm_roles")
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class RealmRole {
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -29,7 +30,6 @@ public class RealmRole {
     @Column(nullable = false)
     private String code;
 
-    @Column(nullable = false)
     private String name;
 
     private String description;

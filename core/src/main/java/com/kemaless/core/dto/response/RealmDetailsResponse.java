@@ -1,6 +1,6 @@
 package com.kemaless.core.dto.response;
 
-import com.kemaless.core.model.RealmStatus;
+import com.kemaless.core.enums.RealmStatus;
 import lombok.Builder;
 
 import java.time.OffsetDateTime;

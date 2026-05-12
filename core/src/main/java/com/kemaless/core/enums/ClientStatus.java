@@ -1,4 +1,4 @@
-package com.kemaless.core.model;
+package com.kemaless.core.enums;
 
 public enum ClientStatus {
     ACTIVE,

@@ -11,15 +11,13 @@ import org.springframework.stereotype.Service;
 
 
 import com.kemaless.core.model.Realm;
-import com.kemaless.core.model.RealmStatus;
+import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.repository.RealmRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-
-import java.util.List;
 
 @Slf4j
 @Service
@@ -160,7 +158,7 @@ public class RealmServiceImpl implements RealmService {
                 });
 
         realm.setStatus(RealmStatus.DELETED);
-        authModuleClient.disableAllClients(realm.getId()); // Оставлено без изменений согласно твоему коду
+        authModuleClient.disableAllClients(realm.getId());
         realmRepository.save(realm);
 
         auditService.write(realmCode, "REALM_DELETED", "REALM", realm.getId().toString());

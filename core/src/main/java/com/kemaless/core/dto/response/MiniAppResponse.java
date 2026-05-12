@@ -1,6 +1,6 @@
 package com.kemaless.core.dto.response;
 
-import com.kemaless.core.model.AppStatus;
+import com.kemaless.core.enums.AppStatus;
 import lombok.Builder;
 
 import java.time.LocalDateTime;

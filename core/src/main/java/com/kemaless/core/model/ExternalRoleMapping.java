@@ -1,5 +1,6 @@
 package com.kemaless.core.model;
 
+import com.kemaless.core.enums.RoleSource;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

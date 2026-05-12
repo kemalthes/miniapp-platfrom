@@ -3,9 +3,13 @@ package com.kemaless.core.service.impl;
 import com.kemaless.core.dto.request.CreateRealmClientRequest;
 import com.kemaless.core.dto.response.CreateRealmClientResponse;
 import com.kemaless.core.dto.response.RealmClientResponse;
+import com.kemaless.core.dto.response.RotateSecretResponse;
+import com.kemaless.core.exception.error.RealmClientAlreadyExistException;
 import com.kemaless.core.exception.error.RealmNotFoundException;
+import com.kemaless.core.enums.ClientStatus;
 import com.kemaless.core.model.Realm;
-import com.kemaless.core.model.RealmStatus;
+import com.kemaless.core.model.RealmClient;
+import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.repository.RealmClientRepository;
 import com.kemaless.core.repository.RealmRepository;
 import com.kemaless.core.service.interfaces.RealmClientService;
@@ -75,7 +79,6 @@ public class RealmClientServiceImpl implements RealmClientService {
                 .clientId(request.clientId())
                 .clientSecretHash(credentials.hashedSecret())
                 .status(ClientStatus.ACTIVE)
-                .scopes(request.scopes())
                 .build();
 
         clientRepository.save(client);
@@ -90,7 +93,6 @@ public class RealmClientServiceImpl implements RealmClientService {
         return CreateRealmClientResponse.builder()
                 .clientId(client.getClientId())
                 .clientSecret(credentials.rawSecret())
-                .scopes(client.getScopes())
                 .build();
     }
 

@@ -1,5 +1,10 @@
 package com.kemaless.core.controller;
 
+import com.kemaless.core.dto.request.CreateRealmClientRequest;
+import com.kemaless.core.dto.response.CreateRealmClientResponse;
+import com.kemaless.core.dto.response.RealmClientResponse;
+import com.kemaless.core.dto.response.RotateSecretResponse;
+import com.kemaless.core.service.interfaces.RealmClientService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -15,7 +20,7 @@ public class RealmClientController {
     private final RealmClientService clientService;
 
     @GetMapping
-    public List<RealmClientDto> getClients(@PathVariable String realmCode) {
+    public List<RealmClientResponse> getClients(@PathVariable String realmCode) {
         return clientService.findAllByRealm(realmCode);
     }
 
