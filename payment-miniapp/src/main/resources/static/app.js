@@ -5,112 +5,143 @@ const miniAppCodeParam = params.get("miniAppCode");
 let miniappAccessToken = null;
 
 function esc(s) {
-  return String(s ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    return String(s ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
 }
 
 function money(amount, currency = "RUB") {
-  return new Intl.NumberFormat("ru-RU", { style: "currency", currency }).format(Number(amount || 0));
+    return new Intl.NumberFormat("ru-RU", { style: "currency", currency }).format(Number(amount || 0));
 }
 
 function readableError(error, fallback = "Не удалось выполнить операцию. Попробуйте позже.") {
-  const message = String(error?.message || "").trim();
-  if (!message) {
-    return fallback;
-  }
-  if (message === "Failed to fetch" || message.includes("NetworkError")) {
-    return "Нет связи с платежным сервисом. Проверьте подключение и попробуйте снова.";
-  }
-  if (message.includes("Требуется вход") || message.includes("401")) {
-    return "Сессия miniapp истекла. Закройте окно и откройте Платежный сервис из Miniapps заново.";
-  }
-  return message;
+    const message = String(error?.message || "").trim();
+    if (!message) {
+        return fallback;
+    }
+    if (message === "Failed to fetch" || message.includes("NetworkError")) {
+        return "Нет связи с платежным сервисом. Проверьте подключение и попробуйте снова.";
+    }
+    if (message.includes("Требуется вход") || message.includes("401")) {
+        return "Сессия miniapp истекла. Закройте окно и откройте Платежный сервис из Miniapps заново.";
+    }
+    return message;
 }
 
 function operationTitle(type) {
-  if (type === "TRANSFER_IN") {
-    return "Поступление";
-  }
-  if (type === "TRANSFER_OUT") {
-    return "Списание";
-  }
-  return type || "Операция";
-}
-
-function notifyHostBankDataChanged() {
-  if (window.parent && window.parent !== window) {
-    window.parent.postMessage({ type: "KEMALESS_BANK_DATA_CHANGED" }, "*");
-  }
+    if (type === "TRANSFER_IN") {
+        return "Поступление";
+    }
+    if (type === "TRANSFER_OUT") {
+        return "Списание";
+    }
+    return type || "Операция";
 }
 
 async function exchangeSession() {
-  const res = await fetch("/api/session/exchange", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ticket,
-      miniAppCode: miniAppCodeParam || undefined
-    })
-  });
-  if (!res.ok) {
-    let detail = res.statusText;
+    let res;
     try {
-      const pd = await res.json();
-      detail = pd.detail || pd.title || detail;
-    } catch {}
-    throw new Error(detail || "Не удалось создать miniapp-сессию");
-  }
-  return res.json();
+        res = await fetch("/api/session/exchange", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                ticket,
+                miniAppCode: miniAppCodeParam || undefined
+            })
+        });
+    } catch {
+        return null;
+    }
+    if (res.status === 404) {
+        return null;
+    }
+    if (!res.ok) {
+        let detail = res.statusText;
+        try {
+            const pd = await res.json();
+            detail = pd.detail || pd.title || detail;
+        } catch {}
+        throw new Error(detail || "Не удалось создать miniapp-сессию");
+    }
+    if (res.status === 204) {
+        return null;
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+}
+
+function frontendOnlySession() {
+    return {
+        user: null,
+        miniApp: {
+            code: miniAppCodeParam || "frontend-only"
+        }
+    };
+}
+
+async function fetchJson(path, options = {}) {
+    const method = (options.method || "GET").toUpperCase();
+    const headers = options.headers || {};
+    let res;
+    try {
+        res = await fetch(path, { ...options, method, headers });
+    } catch {
+        return null;
+    }
+    const text = await res.text();
+    if (!res.ok) {
+        let detail = res.statusText;
+        try {
+            const pd = JSON.parse(text);
+            detail = pd.detail || pd.title || detail;
+        } catch {
+            detail = text || detail;
+        }
+        throw new Error(detail || `HTTP ${res.status}`);
+    }
+    if (res.status === 204 || !text) {
+        return null;
+    }
+    try {
+        return JSON.parse(text);
+    } catch {
+        throw new Error("Не удалось разобрать ответ сервиса");
+    }
 }
 
 async function paymentApi(path, options = {}) {
-  const method = (options.method || "GET").toUpperCase();
-  const headers = {
-    Authorization: `Bearer ${miniappAccessToken}`,
-    ...options.headers
-  };
-  if (method !== "GET" && method !== "HEAD" && options.body != null) {
-    headers["Content-Type"] = headers["Content-Type"] || "application/json";
-  }
-  const res = await fetch(`/api/payment${path}`, { ...options, headers });
-  if (!res.ok) {
-    let detail = res.statusText;
-    try {
-      const pd = await res.json();
-      detail = pd.detail || pd.title || detail;
-    } catch {
-      try {
-        detail = await res.text();
-      } catch {}
+    if (!miniappAccessToken) {
+        return null;
     }
-    throw new Error(detail || `HTTP ${res.status}`);
-  }
-  if (res.status === 204) {
-    return null;
-  }
-  const text = await res.text();
-  return text ? JSON.parse(text) : null;
+    const method = (options.method || "GET").toUpperCase();
+    const headers = {
+        Authorization: `Bearer ${miniappAccessToken}`,
+        ...options.headers
+    };
+    if (method !== "GET" && method !== "HEAD" && options.body != null) {
+        headers["Content-Type"] = headers["Content-Type"] || "application/json";
+    }
+    return fetchJson(`/api/payment${path}`, { ...options, method, headers });
 }
 
 function render(root, session, state) {
-  const user = session.user;
-  const bankUser = state.bankMe;
-  const who =
-    bankUser && bankUser.username
-      ? `${esc(bankUser.username)} (${esc(bankUser.fullName || "")})`
-      : esc(user?.externalUserId);
-  const accountsOptions = (state.accounts || [])
-    .filter((a) => a.status === "ACTIVE")
-    .map(
-      (a) =>
-        `<option value="${a.id}">${esc(a.title)} · ${esc(a.accountNumber)} · ${esc(money(a.balance, a.currency))}</option>`
-    )
-    .join("");
+    const user = session.user;
+    const bankUser = state.bankMe;
+    const who =
+        bankUser && bankUser.username
+            ? `${esc(bankUser.username)} (${esc(bankUser.fullName || "")})`
+            : esc(user?.externalUserId || "frontend-only");
+    const accountsOptions = (state.accounts || [])
+        .filter((a) => a.status === "ACTIVE")
+        .map(
+            (a) =>
+                `<option value="${a.id}">${esc(a.title)} · ${esc(a.accountNumber)} · ${esc(money(a.balance, a.currency))}</option>`
+        )
+        .join("");
 
-  root.innerHTML = `
+    root.innerHTML = `
     <div class="shell">
       <header class="miniapp-hero">
         <div>
@@ -130,15 +161,15 @@ function render(root, session, state) {
         </div>
         ${state.hostError ? `<p class="error">${esc(state.hostError)}</p>` : ""}
         ${
-          state.accounts?.length
+        state.accounts?.length
             ? `<ul class="list">${state.accounts
                 .map(
-                  (a) =>
-                    `<li><span><strong>${esc(a.title)}</strong><br/><span class="muted">${esc(a.accountNumber)} · ${esc(a.status)}</span></span><span>${esc(money(a.balance, a.currency))}</span></li>`
+                    (a) =>
+                        `<li><span><strong>${esc(a.title)}</strong><br/><span class="muted">${esc(a.accountNumber)} · ${esc(a.status)}</span></span><span>${esc(money(a.balance, a.currency))}</span></li>`
                 )
                 .join("")}</ul>`
             : `<p class="muted">Нет активных счетов для платежей.</p>`
-        }
+    }
       </section>
 
       <section class="panel payment-panel">
@@ -179,146 +210,145 @@ function render(root, session, state) {
           </button>
         </div>
         ${
-          state.operations?.length
+        state.operations?.length
             ? `<ul class="list">${state.operations
                 .slice(0, 30)
                 .map(
-                  (o) =>
-                    `<li><span><strong>${esc(operationTitle(o.type))}</strong><br/><span class="muted">${esc(o.description || "—")}</span></span><span>${o.type === "TRANSFER_IN" ? "+" : "-"}${esc(money(o.amount, o.currency))}</span></li>`
+                    (o) =>
+                        `<li><span><strong>${esc(operationTitle(o.type))}</strong><br/><span class="muted">${esc(o.description || "—")}</span></span><span>${o.type === "TRANSFER_IN" ? "+" : "-"}${esc(money(o.amount, o.currency))}</span></li>`
                 )
                 .join("")}</ul>`
             : `<p class="muted">Операций пока нет.</p>`
-        }
+    }
       </section>
     </div>
   `;
 
-  document.getElementById("btn-refresh-accounts").onclick = () => state.onRefreshAccounts();
-  document.getElementById("btn-refresh-ops").onclick = () => state.onRefreshOps();
-  document.getElementById("form-peer").onsubmit = (e) => state.onPeerSubmit(e);
+    document.getElementById("btn-refresh-accounts").onclick = () => state.onRefreshAccounts();
+    document.getElementById("btn-refresh-ops").onclick = () => state.onRefreshOps();
+    document.getElementById("form-peer").onsubmit = (e) => state.onPeerSubmit(e);
 }
 
 async function main() {
-  const root = document.getElementById("app");
-  if (!ticket) {
-    root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">В URL нет параметра <span class="mono">ticket</span>. Откройте сервис из каталога miniapp в банке.</p></section></div>`;
-    return;
-  }
-
-  let session;
-  try {
-    session = await exchangeSession();
-    miniappAccessToken = session.accessToken;
-  } catch (e) {
-    root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">${esc(readableError(e, "Не удалось войти в miniapp."))}</p><p class="muted">Закройте окно и откройте сервис из раздела Miniapps в Kemaless Bank заново.</p></section></div>`;
-    return;
-  }
-
-  const state = {
-    accounts: [],
-    operations: [],
-    bankMe: null,
-    hostError: "",
-    peerMessage: "",
-    peerOk: false,
-    peerSubmitting: false,
-    accountsLoading: false,
-    opsLoading: false,
-    async onRefreshAccounts() {
-      this.hostError = "";
-      this.accountsLoading = true;
-      render(root, session, this);
-      try {
-        this.accounts = await paymentApi("/accounts");
-        if (!Array.isArray(this.accounts)) {
-          this.accounts = [];
-        }
-      } catch (e) {
-        this.hostError = readableError(e, "Не удалось загрузить счета.");
-      } finally {
-        this.accountsLoading = false;
-      }
-      render(root, session, this);
-    },
-    async onRefreshMe() {
-      try {
-        this.bankMe = await paymentApi("/me");
-      } catch {
-        this.bankMe = null;
-      }
-    },
-    async onRefreshOps() {
-      this.hostError = "";
-      this.opsLoading = true;
-      render(root, session, this);
-      try {
-        this.operations = await paymentApi("/operations");
-        if (!Array.isArray(this.operations)) {
-          this.operations = [];
-        }
-      } catch (e) {
-        this.hostError = readableError(e, "Не удалось загрузить операции.");
-      } finally {
-        this.opsLoading = false;
-      }
-      render(root, session, this);
-    },
-    async onPeerSubmit(event) {
-      event.preventDefault();
-      this.peerMessage = "";
-      const form = event.currentTarget;
-      const fd = new FormData(form);
-      const fromAccountId = Number(fd.get("fromAccountId"));
-      const amount = Number(fd.get("amount"));
-      const recipient = String(fd.get("recipient") || "").trim();
-      const description = String(fd.get("description") || "").trim();
-      const toAccountNumber = String(fd.get("toAccountNumber") || "").trim();
-      if (!fromAccountId || !recipient || !Number.isFinite(amount) || amount < 0.01) {
-        this.peerOk = false;
-        this.peerMessage = "Проверьте счёт списания, получателя и сумму перевода.";
-        render(root, session, this);
+    const root = document.getElementById("app");
+    if (!ticket) {
+        root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">В URL нет параметра <span class="mono">ticket</span>. Откройте сервис из каталога miniapp в банке.</p></section></div>`;
         return;
-      }
-      this.peerSubmitting = true;
-      render(root, session, this);
-      try {
-        await paymentApi("/transfers/peer", {
-          method: "POST",
-          body: JSON.stringify({
-            fromAccountId,
-            recipient,
-            amount,
-            description: description || null,
-            toAccountNumber: toAccountNumber || null
-          })
-        });
-        this.peerOk = true;
-        this.peerMessage = "Перевод выполнен.";
-        form.reset();
-        await this.onRefreshAccounts();
-        await this.onRefreshOps();
-        notifyHostBankDataChanged();
-      } catch (e) {
-        this.peerOk = false;
-        this.peerMessage = readableError(e, "Не удалось выполнить перевод.");
-      } finally {
-        this.peerSubmitting = false;
-      }
-      render(root, session, this);
     }
-  };
 
-  await state.onRefreshMe();
-  await state.onRefreshAccounts();
-  await state.onRefreshOps();
-  render(root, session, state);
+    let session;
+    try {
+        session = (await exchangeSession()) || frontendOnlySession();
+        miniappAccessToken = session.accessToken || null;
+    } catch (e) {
+        root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">${esc(readableError(e, "Не удалось войти в miniapp."))}</p><p class="muted">Закройте окно и откройте сервис из раздела Miniapps в Kemaless Bank заново.</p></section></div>`;
+        return;
+    }
+
+    const state = {
+        accounts: [],
+        operations: [],
+        bankMe: null,
+        hostError: "",
+        peerMessage: "",
+        peerOk: false,
+        peerSubmitting: false,
+        accountsLoading: false,
+        opsLoading: false,
+        async onRefreshAccounts() {
+            this.hostError = "";
+            this.accountsLoading = true;
+            render(root, session, this);
+            try {
+                this.accounts = await paymentApi("/accounts");
+                if (!Array.isArray(this.accounts)) {
+                    this.accounts = [];
+                }
+            } catch (e) {
+                this.hostError = readableError(e, "Не удалось загрузить счета.");
+            } finally {
+                this.accountsLoading = false;
+            }
+            render(root, session, this);
+        },
+        async onRefreshMe() {
+            try {
+                this.bankMe = await paymentApi("/me");
+            } catch {
+                this.bankMe = null;
+            }
+        },
+        async onRefreshOps() {
+            this.hostError = "";
+            this.opsLoading = true;
+            render(root, session, this);
+            try {
+                this.operations = await paymentApi("/operations");
+                if (!Array.isArray(this.operations)) {
+                    this.operations = [];
+                }
+            } catch (e) {
+                this.hostError = readableError(e, "Не удалось загрузить операции.");
+            } finally {
+                this.opsLoading = false;
+            }
+            render(root, session, this);
+        },
+        async onPeerSubmit(event) {
+            event.preventDefault();
+            this.peerMessage = "";
+            const form = event.currentTarget;
+            const fd = new FormData(form);
+            const fromAccountId = Number(fd.get("fromAccountId"));
+            const amount = Number(fd.get("amount"));
+            const recipient = String(fd.get("recipient") || "").trim();
+            const description = String(fd.get("description") || "").trim();
+            const toAccountNumber = String(fd.get("toAccountNumber") || "").trim();
+            if (!fromAccountId || !recipient || !Number.isFinite(amount) || amount < 0.01) {
+                this.peerOk = false;
+                this.peerMessage = "Проверьте счёт списания, получателя и сумму перевода.";
+                render(root, session, this);
+                return;
+            }
+            this.peerSubmitting = true;
+            render(root, session, this);
+            try {
+                await paymentApi("/transfers/peer", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        fromAccountId,
+                        recipient,
+                        amount,
+                        description: description || null,
+                        toAccountNumber: toAccountNumber || null
+                    })
+                });
+                this.peerOk = true;
+                this.peerMessage = "Перевод выполнен.";
+                form.reset();
+                await this.onRefreshAccounts();
+                await this.onRefreshOps();
+            } catch (e) {
+                this.peerOk = false;
+                this.peerMessage = readableError(e, "Не удалось выполнить перевод.");
+            } finally {
+                this.peerSubmitting = false;
+            }
+            render(root, session, this);
+        }
+    };
+
+    await state.onRefreshMe();
+    await state.onRefreshAccounts();
+    await state.onRefreshOps();
+    render(root, session, state);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  main().catch((e) => {
-    const root = document.getElementById("app");
-    if (root) {
-      root.innerHTML = `<div class="shell"><section class="panel boot-panel"><p class="error">${esc(readableError(e))}</p></section></div>`;
-    }
-  });
+    main().catch((e) => {
+        const root = document.getElementById("app");
+        if (root) {
+            root.innerHTML = `<div class="shell"><section class="panel boot-panel"><p class="error">${esc(readableError(e))}</p></section></div>`;
+        }
+    });
 });

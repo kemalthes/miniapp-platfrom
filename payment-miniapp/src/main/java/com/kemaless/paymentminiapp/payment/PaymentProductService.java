@@ -7,14 +7,19 @@ import com.kemaless.paymentminiapp.common.UnauthorizedException;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.ResourceAccessException;
 
 @Service
 public class PaymentProductService {
+
+    private static final Logger log = LoggerFactory.getLogger(PaymentProductService.class);
 
     private final RestClient bank;
     private final ObjectMapper objectMapper;
@@ -27,15 +32,15 @@ public class PaymentProductService {
     }
 
     public JsonNode currentUser(String authorization) {
-        return get("/api/users/me", authorization);
+        return get("/api/users/me", authorization, objectMapper.createObjectNode());
     }
 
     public JsonNode accounts(String authorization) {
-        return get("/api/accounts", authorization);
+        return get("/api/accounts", authorization, objectMapper.createArrayNode());
     }
 
     public JsonNode operations(String authorization) {
-        return get("/api/operations", authorization);
+        return get("/api/operations", authorization, objectMapper.createArrayNode());
     }
 
     public JsonNode peerTransfer(String authorization, PeerTransferCommand cmd) {
@@ -71,26 +76,36 @@ public class PaymentProductService {
         return trimmed;
     }
 
-    private JsonNode get(String path, String authorization) {
+    private JsonNode get(String path, String authorization, JsonNode fallback) {
         requireBearer(authorization);
-        String body = bank.get()
-                .uri(path)
-                .header(HttpHeaders.AUTHORIZATION, authorization)
-                .retrieve()
-                .body(String.class);
-        return parseJson(body);
+        try {
+            String body = bank.get()
+                    .uri(path)
+                    .header(HttpHeaders.AUTHORIZATION, authorization)
+                    .retrieve()
+                    .body(String.class);
+            return parseJson(body);
+        } catch (ResourceAccessException e) {
+            log.warn("Bank backend is unavailable, miniapp backend request ignored: method=GET path={} reason={}", path, e.getMessage());
+            return fallback;
+        }
     }
 
     private JsonNode postJson(String path, String authorization, Object body) {
         requireBearer(authorization);
-        String raw = bank.post()
-                .uri(path)
-                .header(HttpHeaders.AUTHORIZATION, authorization)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .retrieve()
-                .body(String.class);
-        return parseJson(raw);
+        try {
+            String raw = bank.post()
+                    .uri(path)
+                    .header(HttpHeaders.AUTHORIZATION, authorization)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(String.class);
+            return parseJson(raw);
+        } catch (ResourceAccessException e) {
+            log.warn("Bank backend is unavailable, miniapp backend request ignored: method=POST path={} reason={}", path, e.getMessage());
+            return objectMapper.createObjectNode().put("ignored", true);
+        }
     }
 
     private JsonNode parseJson(String body) {
