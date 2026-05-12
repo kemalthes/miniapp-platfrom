@@ -87,7 +87,14 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
 
     @Transactional(readOnly = true)
     public PageResponse<RealmMiniAppListItemResponse> findAll(String realmCode, String status, String search, Pageable pageable) {
-        Page<RealmMiniApp> page = realmMiniAppRepository.findAllWithFilters(realmCode, status, search, pageable);
+        String normalizedStatus = StringUtils.hasText(status) ? status : "";
+        String normalizedSearch = StringUtils.hasText(search) ? search : "";
+        Page<RealmMiniApp> page = realmMiniAppRepository.findAllWithFilters(
+                realmCode,
+                normalizedStatus,
+                normalizedSearch,
+                pageable
+        );
         var content = page.getContent().stream()
                 .map(rma -> RealmMiniAppListItemResponse.builder()
                         .code(rma.getMiniApp().getCode())
@@ -136,7 +143,7 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
             throw new InvalidAccessPolicyException("Cannot publish: entryUrl is empty");
         }
 
-        AccessPolicyResponse policyDto = new AccessPolicyResponse(
+        AccessPolicyRequest policyDto = new AccessPolicyRequest(
                 rma.getAccessPolicy().getAccessType(),
                 rma.getAccessPolicy().getRoleMatchMode(),
                 rma.getAccessPolicy().getRequiredRoles()
@@ -173,8 +180,14 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
                 .orElseThrow(() -> new RealmMiniAppNotFoundException(realmCode, miniAppCode));
     }
 
-    private void validateRolesForPolicy(String realmCode, AccessPolicyResponse policy) {
+    private void validateRolesForPolicy(String realmCode, AccessPolicyRequest policy) {
+        if (policy.accessType() == null) {
+            throw new InvalidAccessPolicyException("accessType is required.");
+        }
         if (policy.accessType() == AccessType.ROLE_BASED) {
+            if (policy.roleMatchMode() == null) {
+                throw new InvalidAccessPolicyException("ROLE_BASED access type requires roleMatchMode.");
+            }
             if (policy.requiredRoles() == null || policy.requiredRoles().isEmpty()) {
                 throw new InvalidAccessPolicyException("ROLE_BASED access type requires at least one required role.");
             }

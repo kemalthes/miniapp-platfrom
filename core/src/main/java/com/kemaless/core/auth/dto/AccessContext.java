@@ -7,7 +7,6 @@ public record AccessContext(
         String externalUserId,
         String email,
         List<String> realmRoles,
-        List<String> groups,
         Map<String, Object> attributes
 ) {
 }

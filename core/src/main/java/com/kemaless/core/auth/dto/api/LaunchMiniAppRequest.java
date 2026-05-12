@@ -13,7 +13,6 @@ public record LaunchMiniAppRequest(
             String externalUserId,
             String email,
             List<String> roles,
-            List<String> groups,
             Map<String, Object> attributes
     ) {
     }

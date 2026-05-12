@@ -29,7 +29,6 @@ public record SsoExchangeResponse(
             String externalUserId,
             String email,
             List<String> realmRoles,
-            List<String> groups,
             Map<String, Object> attributes
     ) {
     }

@@ -87,7 +87,6 @@ public class SsoExchangeService {
                         ticket.getExternalUserId(),
                         ticket.getEmail(),
                         readRealmRoles(ticket.getRealmRoles()),
-                        accessContext.groups() == null ? List.of() : accessContext.groups(),
                         accessContext.attributes() == null ? Map.of() : accessContext.attributes()
                 ),
                 new SsoExchangeResponse.Realm(ticket.getRealm().getCode()),

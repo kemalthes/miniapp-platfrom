@@ -24,9 +24,9 @@ public interface RealmMiniAppRepository extends JpaRepository<RealmMiniApp, UUID
         SELECT rma FROM RealmMiniApp rma 
         WHERE rma.realm.code = :realmCode 
         AND rma.status != 'DELETED'
-        AND (:status IS NULL OR CAST(rma.status AS string) = :status)
-        AND (:search IS NULL OR LOWER(rma.miniApp.name) LIKE LOWER(CONCAT('%', :search, '%')) 
-                             OR LOWER(rma.miniApp.code) LIKE LOWER(CONCAT('%', :search, '%')))
+        AND (:status = '' OR CAST(rma.status AS string) = :status)
+        AND (:search = '' OR LOWER(rma.miniApp.name) LIKE LOWER(CONCAT('%', :search, '%')) 
+                          OR LOWER(rma.miniApp.code) LIKE LOWER(CONCAT('%', :search, '%')))
     """)
     Page<RealmMiniApp> findAllWithFilters(
             @Param("realmCode") String realmCode,
