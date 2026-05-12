@@ -732,6 +732,26 @@ function AppShell({ user, onLogout }) {
   const [activePage, setActivePage] = useState("home");
   const [loadError, setLoadError] = useState("");
 
+  async function refreshBankData() {
+    try {
+      const [userAccounts, userOperations] = await Promise.all([api.accounts(), api.operations()]);
+      setLoadError("");
+      setAccounts(userAccounts);
+      setOperations(userOperations);
+    } catch (error) {
+      if (isAuthError(error)) {
+        onLogout();
+        return;
+      }
+      setLoadError(error.message || "Не удалось обновить данные банка");
+    }
+  }
+
+  async function closeMiniapp() {
+    setSelectedMiniapp(null);
+    await refreshBankData();
+  }
+
   useEffect(() => {
     Promise.all([api.me(), api.accounts(), api.operations(), api.miniapps()])
       .then(([me, userAccounts, userOperations, apps]) => {
@@ -802,7 +822,11 @@ function AppShell({ user, onLogout }) {
       </section>
 
       {selectedMiniapp && (
-        <MiniappContainer miniapp={selectedMiniapp} onClose={() => setSelectedMiniapp(null)} />
+        <MiniappContainer
+          miniapp={selectedMiniapp}
+          onClose={closeMiniapp}
+          onBankDataChanged={refreshBankData}
+        />
       )}
     </main>
   );
