@@ -11,7 +11,7 @@ import java.util.Collection;
 
 @Repository
 public interface ExternalRoleMappingRepository extends JpaRepository<ExternalRoleMapping, UUID> {
-    boolean existsByRealmRoleId(UUID realmRoleId);
+    boolean existsByRealmRole_Id(UUID realmRoleId);
     List<ExternalRoleMapping> findAllByRealmCode(String realmCode);
     Optional<ExternalRoleMapping> findByRealmCodeAndId(String realmCode, UUID id);
     boolean existsByRealmCodeAndExternalRole(String realmCode, String externalRole);
