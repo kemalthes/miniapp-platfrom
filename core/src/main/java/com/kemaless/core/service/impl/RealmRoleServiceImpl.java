@@ -95,7 +95,7 @@ public class RealmRoleServiceImpl implements RealmRoleService {
 
         RealmRole role = getRoleOrThrow(realmCode, roleCode);
 
-        boolean isUsedInMappings = roleMappingRepository.existsByRealmRoleId(role.getId());
+        boolean isUsedInMappings = roleMappingRepository.existsByRealmRole_Id(role.getId());
 
         if (isUsedInMappings) {
             log.warn("Cannot delete role '{}' - it is currently in use", roleCode);

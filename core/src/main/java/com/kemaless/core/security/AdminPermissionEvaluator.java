@@ -75,17 +75,11 @@ public class AdminPermissionEvaluator {
         return isRoot(authentication); // Только ROOT добавляет миниаппы в платформу
     }
 
-    public boolean canManageMiniAppCatalog(Authentication authentication) {
-        return canManageGlobalCatalog(authentication);
-    }
 
     public boolean canViewGlobalCatalog(Authentication authentication) {
         return isRoot(authentication) || isPlatformAdmin(authentication);
     }
 
-    public boolean canViewMiniAppCatalog(Authentication authentication) {
-        return canViewGlobalCatalog(authentication);
-    }
 
     public boolean canViewRuntimeCatalog(Authentication authentication, String realmCode) {
         if (!isAuthenticated(authentication)) {
@@ -158,5 +152,13 @@ public class AdminPermissionEvaluator {
 
     private boolean isAuthenticated(Authentication authentication) {
         return authentication != null && authentication.isAuthenticated();
+    }
+
+    public boolean canManageMiniAppCatalog(Authentication authentication) {
+        return isRoot(authentication);
+    }
+
+    public boolean canViewMiniAppCatalog(Authentication authentication) {
+        return isRoot(authentication) || isPlatformAdmin(authentication);
     }
 }
