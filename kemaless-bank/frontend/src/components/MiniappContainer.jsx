@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { api } from "../services/api";
 
-export function MiniappContainer({ miniapp, onClose }) {
+export function MiniappContainer({ miniapp, onClose, onBankDataChanged }) {
   const iframeRef = useRef(null);
   const [launchSession, setLaunchSession] = useState(null);
   const [error, setError] = useState("");
@@ -28,6 +28,20 @@ export function MiniappContainer({ miniapp, onClose }) {
       cancelled = true;
     };
   }, [miniapp.id]);
+
+  useEffect(() => {
+    function handleMiniappMessage(event) {
+      if (event.source !== iframeRef.current?.contentWindow) {
+        return;
+      }
+      if (event.data?.type === "KEMALESS_BANK_DATA_CHANGED") {
+        onBankDataChanged?.();
+      }
+    }
+
+    window.addEventListener("message", handleMiniappMessage);
+    return () => window.removeEventListener("message", handleMiniappMessage);
+  }, [onBankDataChanged]);
 
   const iframeSrc = launchSession?.launchUrl ?? "";
 
