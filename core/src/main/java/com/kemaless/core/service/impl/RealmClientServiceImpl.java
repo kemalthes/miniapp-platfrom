@@ -5,6 +5,7 @@ import com.kemaless.core.dto.response.CreateRealmClientResponse;
 import com.kemaless.core.dto.response.RealmClientResponse;
 import com.kemaless.core.dto.response.RotateSecretResponse;
 import com.kemaless.core.exception.error.RealmClientAlreadyExistException;
+import com.kemaless.core.exception.error.RealmClientNotFoundException;
 import com.kemaless.core.exception.error.RealmNotFoundException;
 import com.kemaless.core.enums.ClientStatus;
 import com.kemaless.core.model.Realm;
