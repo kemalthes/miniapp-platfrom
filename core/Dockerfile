@@ -6,7 +6,7 @@ ARG JAR_FILE
 COPY ${JAR_FILE} app.jar
 RUN java -Djarmode=layertools -jar app.jar extract
 
-FROM kemaless/base-image:1.0
+FROM kemaless/miniapp-base-image:1.0
 
 WORKDIR /app
 
