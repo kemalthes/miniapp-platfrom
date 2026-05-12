@@ -1,3 +1,13 @@
+spring:
+  application:
+    name: core
+  liquibase:
+    enabled: true
+    change-log: db/changelog-master.yml
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  datasource:
 management:
   endpoints:
     web:
@@ -8,11 +18,20 @@ management:
       probability: 1.0 # Для хакатона пишем 100% трейсов
     otlp:
       tracing:
-        endpoint: http://alloy:4317 # Шлем трейсы в твой
+        endpoint: http://alloy:4317 # Шлем трейсы в alloy
   metrics:
     tags:
       application: miniapp-platform
+
 logging:
   pattern:
     level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
 
+platform:
+  auth:
+    bootstrap-enabled: ${PLATFORM_AUTH_BOOTSTRAP_ENABLED:true}
+    admin-username: ${PLATFORM_ADMIN_USERNAME:}
+    admin-password: ${PLATFORM_ADMIN_PASSWORD:}
+    backend-secret-key: ${PLATFORM_BACKEND_SECRET_KEY:}
+    access-token-ttl-seconds: ${PLATFORM_ACCESS_TOKEN_TTL_SECONDS:900}
+    refresh-token-ttl-seconds: ${PLATFORM_REFRESH_TOKEN_TTL_SECONDS:2592000}
