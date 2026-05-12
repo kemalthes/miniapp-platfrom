@@ -8,7 +8,24 @@ spring:
     hibernate:
       ddl-auto: validate
   datasource:
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0 # Для хакатона пишем 100% трейсов
+    otlp:
+      tracing:
+        endpoint: http://alloy:4317 # Шлем трейсы в alloy
+  metrics:
+    tags:
+      application: miniapp-platform
 
+logging:
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
 
 platform:
   auth:
