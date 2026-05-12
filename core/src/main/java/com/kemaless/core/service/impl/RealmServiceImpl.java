@@ -166,4 +166,3 @@ public class RealmServiceImpl implements RealmService {
         log.info("Successfully soft deleted realm: {}", realmCode);
     }
 }
-}

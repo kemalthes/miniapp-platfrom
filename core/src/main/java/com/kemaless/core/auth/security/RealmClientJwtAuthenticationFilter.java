@@ -24,6 +24,9 @@ public class RealmClientJwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
     private static final String REALM_CLIENT_TOKEN_AUTHORITY = "REALM_CLIENT_TOKEN";
     private static final String TOKEN_ENDPOINT_PATTERN = "^/api/realms/[^/]+/auth/token$";
+    private static final String SSO_EXCHANGE_ENDPOINT_PATTERN = "^/api/realms/[^/]+/sso/exchange$";
+    private static final String MINIAPP_REFRESH_ENDPOINT_PATTERN = "^/api/realms/[^/]+/auth/refresh$";
+    private static final String INTROSPECT_ENDPOINT_PATTERN = "^/api/realms/[^/]+/auth/introspect$";
     private static final String REALM_PATH_PREFIX = "/api/realms/";
 
     private final HostServiceJwtService hostServiceJwtService;
@@ -32,7 +35,11 @@ public class RealmClientJwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getServletPath();
-        return !path.startsWith(REALM_PATH_PREFIX) || path.matches(TOKEN_ENDPOINT_PATTERN);
+        return !path.startsWith(REALM_PATH_PREFIX)
+                || path.matches(TOKEN_ENDPOINT_PATTERN)
+                || path.matches(SSO_EXCHANGE_ENDPOINT_PATTERN)
+                || path.matches(MINIAPP_REFRESH_ENDPOINT_PATTERN)
+                || path.matches(INTROSPECT_ENDPOINT_PATTERN);
     }
 
     @Override

@@ -1,7 +1,6 @@
 package com.kemaless.core.auth.config;
 
 import com.kemaless.core.auth.security.AdminJwtAuthenticationFilter;
-import com.kemaless.core.auth.security.AdminJwtAuthenticationFilter;
 import com.kemaless.core.auth.security.RealmClientJwtAuthenticationFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,7 +26,10 @@ public class SecurityConfig {
     private static final String[] PERMIT_ALL = {
             "/api/admin/auth/login",
             "/api/admin/auth/refresh",
-            "/api/realms/*/auth/token"
+            "/api/realms/*/auth/token",
+            "/api/realms/*/sso/exchange",
+            "/api/realms/*/auth/refresh",
+            "/api/realms/*/auth/introspect"
     };
 
     private static final String[] READ_ONLY_ENDPOINTS = {

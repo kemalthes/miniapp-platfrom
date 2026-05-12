@@ -9,7 +9,9 @@ public record PlatformAuthProperties(
         String adminPassword,
         String backendSecretKey,
         long accessTokenTtlSeconds,
-        long refreshTokenTtlSeconds
+        long refreshTokenTtlSeconds,
+        long launchTicketTtlSeconds,
+        long miniappRefreshTokenTtlSeconds
 ) {
 
     public void validateBootstrapProperties() {
