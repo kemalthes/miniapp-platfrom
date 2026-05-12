@@ -11,7 +11,6 @@ import com.kemaless.core.exception.error.RealmRoleInUseException;
 import com.kemaless.core.exception.error.RealmRoleNotFoundException;
 import com.kemaless.core.model.Realm;
 import com.kemaless.core.model.RealmRole;
-import com.kemaless.core.repository.AccessPolicyRepository;
 import com.kemaless.core.repository.ExternalRoleMappingRepository;
 import com.kemaless.core.repository.RealmRepository;
 import com.kemaless.core.repository.RealmRoleRepository;
@@ -33,7 +32,6 @@ public class RealmRoleServiceImpl implements RealmRoleService {
     private final RealmRoleRepository roleRepository;
     private final RealmRepository realmRepository;
     private final ExternalRoleMappingRepository roleMappingRepository;
-    private final AccessPolicyRepository accessPolicyRepository;
     private final AuditService auditService;
 
     @Transactional
