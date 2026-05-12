@@ -7,14 +7,14 @@ import com.kemaless.core.auth.dto.AccessContext;
 import com.kemaless.core.auth.dto.CreateLaunchTicketCommand;
 import com.kemaless.core.auth.dto.api.LaunchTicketResponse;
 import com.kemaless.core.auth.entity.LaunchTicket;
-import com.kemaless.core.model.Realm;
-import com.kemaless.core.auth.entity.RealmClient;
-import com.kemaless.core.auth.enums.RealmClientStatus;
+import com.kemaless.core.enums.ClientStatus;
 import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.auth.exception.AuthException;
 import com.kemaless.core.auth.repository.LaunchTicketRepository;
-import com.kemaless.core.auth.repository.RealmClientRepository;
-import com.kemaless.core.auth.repository.RealmRepository;
+import com.kemaless.core.model.Realm;
+import com.kemaless.core.model.RealmClient;
+import com.kemaless.core.repository.RealmClientRepository;
+import com.kemaless.core.repository.RealmRepository;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
@@ -44,9 +44,9 @@ public class LaunchTicketService {
         if (realm.getStatus() != RealmStatus.ACTIVE) {
             throw new AuthException("Realm disabled");
         }
-        RealmClient client = realmClientRepository.findByRealmAndClientId(realm, command.clientId())
+        RealmClient client = realmClientRepository.findByRealmCodeAndClientId(command.realmCode(), command.clientId())
                 .orElseThrow(() -> new AuthException("Client not found"));
-        if (client.getStatus() != RealmClientStatus.ACTIVE) {
+        if (client.getStatus() != ClientStatus.ACTIVE) {
             throw new AuthException("Client disabled");
         }
 

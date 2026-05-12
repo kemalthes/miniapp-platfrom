@@ -8,18 +8,19 @@ import com.kemaless.core.enums.AccessType;
 import com.kemaless.core.enums.RealmMiniAppStatus;
 import com.kemaless.core.enums.RealmStatus;
 import com.kemaless.core.enums.RoleMatchMode;
-import com.kemaless.core.model.MiniAppAccessPolicy;
+import com.kemaless.core.model.AccessPolicy;
 import com.kemaless.core.model.RealmMiniApp;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 @Service
 public class AccessControlService {
 
-    public AccessDecision evaluate(RealmMiniApp miniApp, MiniAppAccessPolicy policy, AccessContext accessContext) {
+    public AccessDecision evaluate(RealmMiniApp miniApp, AccessPolicy policy, AccessContext accessContext) {
         if (miniApp.getRealm().getStatus() != RealmStatus.ACTIVE) {
             return deny(AuthErrorCode.REALM_DISABLED);
         }
@@ -45,8 +46,8 @@ public class AccessControlService {
         return deny(AuthErrorCode.POLICY_NOT_CONFIGURED);
     }
 
-    private AccessDecision evaluateRoles(MiniAppAccessPolicy policy, List<String> realmRoles) {
-        List<String> requiredRoles = safeList(policy.getRequiredRoles());
+    private AccessDecision evaluateRoles(AccessPolicy policy, List<String> realmRoles) {
+        Set<String> requiredRoles = safeSet(policy.getRequiredRoles());
         if (requiredRoles.isEmpty()) {
             return deny(AuthErrorCode.POLICY_NOT_CONFIGURED);
         }
@@ -59,6 +60,10 @@ public class AccessControlService {
 
     private static <T> List<T> safeList(List<T> values) {
         return values == null ? List.of() : values;
+    }
+
+    private static <T> Set<T> safeSet(Set<T> values) {
+        return values == null ? Set.of() : values;
     }
 
     private AccessDecision allow() {

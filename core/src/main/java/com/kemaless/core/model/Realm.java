@@ -31,6 +31,7 @@ public class Realm {
 
     private String description;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private RealmStatus status;
 

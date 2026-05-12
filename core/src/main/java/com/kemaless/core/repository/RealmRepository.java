@@ -23,11 +23,11 @@ public interface RealmRepository extends JpaRepository<Realm, UUID> {
             r.name, 
             r.status,
             (SELECT COUNT(ma) FROM RealmMiniApp ma WHERE ma.realm.id = r.id),
-            (SELECT COUNT(c) FROM RealmClient c WHERE c.realm.id = r.id AND c.status != 'DELETED'),
+            (SELECT COUNT(c) FROM RealmClient c WHERE c.realm.id = r.id AND c.status = com.kemaless.core.enums.ClientStatus.ACTIVE),
             r.createdAt
         )
         FROM Realm r
-        WHERE r.status != com.kemaless.core.model.RealmStatus.DELETED
+        WHERE r.status != com.kemaless.core.enums.RealmStatus.DELETED
         AND (:status IS NULL OR CAST(r.status AS string) = :status)
         AND (:search IS NULL OR LOWER(r.name) LIKE LOWER(CONCAT('%', :search, '%')) 
                              OR LOWER(r.code) LIKE LOWER(CONCAT('%', :search, '%')))
@@ -41,7 +41,7 @@ public interface RealmRepository extends JpaRepository<Realm, UUID> {
     @Query("SELECT COUNT(ma) FROM RealmMiniApp ma WHERE ma.realm.code = :realmCode")
     long countConnectedMiniApps(@Param("realmCode") String realmCode);
 
-    @Query("SELECT COUNT(c) FROM RealmClient c WHERE c.realm.code = :realmCode AND c.status != 'DELETED'")
+    @Query("SELECT COUNT(c) FROM RealmClient c WHERE c.realm.code = :realmCode AND c.status = com.kemaless.core.enums.ClientStatus.ACTIVE")
     long countActiveClients(@Param("realmCode") String realmCode);
 
     @Query("SELECT COUNT(rr) FROM RealmRole rr WHERE rr.realm.code = :realmCode")
