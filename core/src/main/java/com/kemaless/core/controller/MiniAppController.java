@@ -3,72 +3,55 @@ package com.kemaless.core.controller;
 import com.kemaless.core.dto.request.CreateMiniAppRequest;
 import com.kemaless.core.dto.request.UpdateMiniAppRequest;
 import com.kemaless.core.dto.response.MiniAppResponse;
-import com.kemaless.core.service.interfaces.MiniAppService;
+import com.kemaless.core.dto.response.PageResponse;
+import com.kemaless.core.service.impl.MiniAppServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.ResponseStatus;
-import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
-import java.util.UUID;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/admin/miniapps")
 @RequiredArgsConstructor
 public class MiniAppController {
 
-    private final MiniAppService miniAppService;
+    private final MiniAppServiceImpl miniAppService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("@adminPermissionEvaluator.canManageMiniAppCatalog(authentication)")
     public MiniAppResponse createMiniApp(@Valid @RequestBody CreateMiniAppRequest request) {
-        // По умолчанию миниапп создается в статусе DRAFT
-        return miniAppService.createMiniApp(request);
+        return miniAppService.create(request);
     }
 
     @GetMapping
-    public List<MiniAppResponse> getAllMiniApps() {
-        return miniAppService.getAllMiniApps();
+    @PreAuthorize("@adminPermissionEvaluator.canViewMiniAppCatalog(authentication)")
+    public PageResponse<MiniAppResponse> getMiniApps(
+            @RequestParam(required = false) String search,
+            Pageable pageable) {
+        return miniAppService.findAll(search, pageable);
     }
 
-    @GetMapping("/{id}")
-    public MiniAppResponse getMiniAppById(@PathVariable UUID id) {
-        return miniAppService.getMiniAppById(id);
+    @GetMapping("/{miniAppCode}")
+    @PreAuthorize("@adminPermissionEvaluator.canViewMiniAppCatalog(authentication)")
+    public MiniAppResponse getMiniApp(@PathVariable String miniAppCode) {
+        return miniAppService.getByCode(miniAppCode);
     }
 
-    @PatchMapping("/{id}")
+    @PatchMapping("/{miniAppCode}")
+    @PreAuthorize("@adminPermissionEvaluator.canManageMiniAppCatalog(authentication)")
     public MiniAppResponse updateMiniApp(
-            @PathVariable UUID id,
-            @Valid @RequestBody UpdateMiniAppRequest request
-    ) {
-        return miniAppService.updateMiniApp(id, request);
+            @PathVariable String miniAppCode,
+            @Valid @RequestBody UpdateMiniAppRequest request) {
+        return miniAppService.update(miniAppCode, request);
     }
 
-    @PostMapping("/{id}/publish")
+    @DeleteMapping("/{miniAppCode}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void publishMiniApp(@PathVariable UUID id) {
-        // Меняет статус миниаппа на PUBLISHED, после чего он появляется в каталоге
-        miniAppService.publishMiniApp(id);
-    }
-
-    @PostMapping("/{id}/stop")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void stopMiniApp(@PathVariable UUID id) {
-        // Меняет статус миниаппа на STOPPED (например, для техработ)
-        miniAppService.stopMiniApp(id);
-    }
-
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteMiniApp(@PathVariable UUID id) {
-        miniAppService.deleteMiniApp(id);
+    @PreAuthorize("@adminPermissionEvaluator.canManageMiniAppCatalog(authentication)")
+    public void deleteMiniApp(@PathVariable String miniAppCode) {
+        miniAppService.delete(miniAppCode);
     }
 }

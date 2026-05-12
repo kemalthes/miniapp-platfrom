@@ -3,84 +3,118 @@ package com.kemaless.core.service.impl;
 import com.kemaless.core.dto.request.CreateMiniAppRequest;
 import com.kemaless.core.dto.request.UpdateMiniAppRequest;
 import com.kemaless.core.dto.response.MiniAppResponse;
-import com.kemaless.core.enums.AppStatus;
-import com.kemaless.core.exception.error.NotFoundException;
-import com.kemaless.core.mapper.MiniAppMapper;
+import com.kemaless.core.dto.response.PageResponse;
+import com.kemaless.core.exception.error.MiniAppAlreadyExistException;
+import com.kemaless.core.exception.error.MiniAppInUseException;
+import com.kemaless.core.exception.error.MiniAppNotFoundException;
 import com.kemaless.core.model.MiniApp;
 import com.kemaless.core.repository.MiniAppRepository;
+import com.kemaless.core.repository.RealmMiniAppRepository;
 import com.kemaless.core.service.interfaces.MiniAppService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
-import java.util.List;
-import java.util.UUID;
-
+@Slf4j
 @Service
 @RequiredArgsConstructor
-public class MiniAppServiceImpl implements MiniAppService {
+public class MiniAppServiceImpl implements MiniAppService{
 
     private final MiniAppRepository miniAppRepository;
-    private final MiniAppMapper miniAppMapper;
+    private final RealmMiniAppRepository realmMiniAppRepository;
 
-    @Override
     @Transactional
-    public MiniAppResponse createMiniApp(CreateMiniAppRequest request) {
+    public MiniAppResponse create(CreateMiniAppRequest request) {
+        log.info("Attempting to create MiniApp: {}", request.code());
+
         if (miniAppRepository.existsByCode(request.code())) {
-            throw new IllegalStateException("Миниапп с кодом «" + request.code() + "» уже существует");
+            log.warn("MiniApp creation failed. Code '{}' already exists.", request.code());
+            throw new MiniAppAlreadyExistException(request.code());
         }
-        MiniApp entity = miniAppMapper.toEntity(request);
-        entity.setStatus(AppStatus.DRAFT);
-        MiniApp saved = miniAppRepository.save(entity);
-        return miniAppMapper.toResponse(saved);
+
+        MiniApp miniApp = MiniApp.builder()
+                .code(request.code())
+                .name(request.name())
+                .description(request.description())
+                .iconUrl(request.iconUrl())
+                .defaultEntryUrl(request.defaultEntryUrl())
+                .defaultBackendUrl(request.defaultBackendUrl())
+                .metadata(request.metadata())
+                .build();
+
+        miniAppRepository.save(miniApp);
+
+        log.info("Successfully created MiniApp: {}", request.code());
+        return mapToDto(miniApp);
     }
 
-    @Override
     @Transactional(readOnly = true)
-    public List<MiniAppResponse> getAllMiniApps() {
-        return miniAppRepository.findAll().stream()
-                .map(miniAppMapper::toResponse)
-                .toList();
+    public PageResponse<MiniAppResponse> findAll(String search, Pageable pageable) {
+        log.debug("Fetching MiniApps catalog. Search: '{}'", search);
+
+        Page<MiniApp> page = miniAppRepository.findAllWithFilters(search, pageable);
+        var content = page.getContent().stream().map(this::mapToDto).toList();
+
+        return new PageResponse<>(content, page.getNumber(), page.getSize(), page.getTotalElements());
     }
 
-    @Override
     @Transactional(readOnly = true)
-    public MiniAppResponse getMiniAppById(UUID id) {
-        return miniAppMapper.toResponse(load(id));
+    public MiniAppResponse getByCode(String code) {
+        return mapToDto(getMiniAppOrThrow(code));
     }
 
-    @Override
     @Transactional
-    public MiniAppResponse updateMiniApp(UUID id, UpdateMiniAppRequest request) {
-        MiniApp entity = load(id);
-        miniAppMapper.updateEntityFromRequest(request, entity);
-        return miniAppMapper.toResponse(miniAppRepository.save(entity));
+    public MiniAppResponse update(String code, UpdateMiniAppRequest request) {
+        log.info("Updating MiniApp: {}", code);
+        MiniApp miniApp = getMiniAppOrThrow(code);
+
+        if (StringUtils.hasText(request.name())) miniApp.setName(request.name());
+        if (request.description() != null) miniApp.setDescription(request.description());
+        if (request.iconUrl() != null) miniApp.setIconUrl(request.iconUrl());
+        if (request.defaultEntryUrl() != null) miniApp.setDefaultEntryUrl(request.defaultEntryUrl());
+        if (request.defaultBackendUrl() != null) miniApp.setDefaultBackendUrl(request.defaultBackendUrl());
+        if (request.metadata() != null) miniApp.setMetadata(request.metadata());
+
+        miniAppRepository.save(miniApp);
+
+        return mapToDto(miniApp);
     }
 
-    @Override
     @Transactional
-    public void publishMiniApp(UUID id) {
-        MiniApp entity = load(id);
-        entity.setStatus(AppStatus.PUBLISHED);
-        miniAppRepository.save(entity);
+    public void delete(String code) {
+        log.info("Attempting to delete MiniApp: {}", code);
+        MiniApp miniApp = getMiniAppOrThrow(code);
+
+        if (realmMiniAppRepository.existsByMiniAppId(miniApp.getId())) {
+            log.warn("Cannot delete MiniApp '{}' - it is connected to one or more realms", code);
+            throw new MiniAppInUseException(code);
+        }
+
+        miniAppRepository.delete(miniApp);
+
+        log.info("Successfully deleted MiniApp: {}", code);
     }
 
-    @Override
-    @Transactional
-    public void stopMiniApp(UUID id) {
-        MiniApp entity = load(id);
-        entity.setStatus(AppStatus.DEPRECATED);
-        miniAppRepository.save(entity);
+    private MiniApp getMiniAppOrThrow(String code) {
+        return miniAppRepository.findByCode(code)
+                .orElseThrow(() -> new MiniAppNotFoundException(code));
     }
 
-    @Override
-    @Transactional
-    public void deleteMiniApp(UUID id) {
-        miniAppRepository.delete(load(id));
-    }
-
-    private MiniApp load(UUID id) {
-        return miniAppRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Миниапп не найден: " + id));
+    private MiniAppResponse mapToDto(MiniApp miniApp) {
+        return MiniAppResponse.builder()
+                .id(miniApp.getId())
+                .code(miniApp.getCode())
+                .name(miniApp.getName())
+                .description(miniApp.getDescription())
+                .iconUrl(miniApp.getIconUrl())
+                .defaultEntryUrl(miniApp.getDefaultEntryUrl())
+                .defaultBackendUrl(miniApp.getDefaultBackendUrl())
+                .metadata(miniApp.getMetadata())
+                .createdAt(miniApp.getCreatedAt())
+                .build();
     }
 }

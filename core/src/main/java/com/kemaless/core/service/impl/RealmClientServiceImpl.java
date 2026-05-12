@@ -31,8 +31,7 @@ public class RealmClientServiceImpl implements RealmClientService {
 
     private final RealmClientRepository clientRepository;
     private final RealmRepository realmRepository;
-    private final AuthModuleService authModuleService; // Сервис коллеги
-    private final AuditService auditService;           // Сервис коллеги
+    private final AuthModuleService authModuleService;
 
     @Override
     @Transactional(readOnly = true)
@@ -86,12 +85,9 @@ public class RealmClientServiceImpl implements RealmClientService {
         clientRepository.save(client);
         log.debug("Client '{}' saved to database with ID: {}", client.getClientId(), client.getId());
 
-        // 5. Запись в аудит
-        auditService.write(realmCode, "CLIENT_CREATED", "CLIENT", client.getClientId());
 
         log.info("Successfully created client '{}' for realm '{}'", client.getClientId(), realmCode);
 
-        // 6. Возвращаем СЫРОЙ пароль только один раз
         return CreateRealmClientResponse.builder()
                 .clientId(client.getClientId())
                 .clientSecret(credentials.rawSecret())
@@ -110,8 +106,6 @@ public class RealmClientServiceImpl implements RealmClientService {
 
         clientRepository.save(client);
         log.debug("New secret hash saved for client '{}'", clientId);
-
-        auditService.write(realmCode, "CLIENT_SECRET_ROTATED", "CLIENT", client.getClientId());
 
         log.info("Successfully rotated secret for client '{}'", clientId);
         return RotateSecretResponse.builder()
@@ -133,12 +127,9 @@ public class RealmClientServiceImpl implements RealmClientService {
         clientRepository.save(client);
 
         String event = active ? "CLIENT_UNBLOCKED" : "CLIENT_BLOCKED";
-        auditService.write(realmCode, event, "CLIENT", client.getClientId());
-
         log.info("Successfully changed status for client '{}' to {}", clientId, newStatus);
     }
 
-    // Вспомогательный приватный метод для поиска клиента
     private RealmClient getClientOrThrow(String realmCode, String clientId) {
         return clientRepository.findByRealmCodeAndClientId(realmCode, clientId)
                 .orElseThrow(() -> {

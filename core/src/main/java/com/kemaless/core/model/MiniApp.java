@@ -39,6 +39,12 @@ public class MiniApp {
     @Column(name = "base_url", nullable = false)
     private String baseUrl;
 
+    @Column(name = "default_entry_url")
+    private String defaultEntryUrl;
+
+    @Column(name = "default_backend_url")
+    private String defaultBackendUrl;
+
     @Column(name = "entry_path", nullable = false)
     private String entryPath;
 

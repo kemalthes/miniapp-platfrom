@@ -28,7 +28,6 @@ public class RealmServiceImpl implements RealmService {
 
     private final RealmRepository realmRepository;
     private final AuthModuleService authModuleService;
-    private final AuditService auditService;
 
     @Override
     @Transactional
@@ -53,7 +52,6 @@ public class RealmServiceImpl implements RealmService {
         var credentials = authModuleService.createDefaultClient(realm.getId());
         log.debug("Default client created for realm: {}", realm.getCode());
 
-        auditService.write(realm.getCode(), "REALM_CREATED", "REALM", realm.getId().toString());
 
         log.info("Successfully created realm: {}", realm.getCode());
         return CreateRealmResponse.builder()
@@ -124,7 +122,6 @@ public class RealmServiceImpl implements RealmService {
         }
 
         realmRepository.save(realm);
-        auditService.write(realmCode, "REALM_UPDATED", "REALM", realm.getId().toString());
 
         log.info("Successfully updated realm: {}", realmCode);
     }
@@ -142,8 +139,6 @@ public class RealmServiceImpl implements RealmService {
 
         realm.setStatus(enable ? RealmStatus.ACTIVE : RealmStatus.DISABLED);
         realmRepository.save(realm);
-
-        auditService.write(realmCode, enable ? "REALM_ENABLED" : "REALM_DISABLED", "REALM", realm.getId().toString());
 
         log.info("Successfully changed status for realm: {} to {}", realmCode, realm.getStatus());
     }
@@ -163,8 +158,7 @@ public class RealmServiceImpl implements RealmService {
         authModuleService.disableAllClients(realm.getId());
         realmRepository.save(realm);
 
-        auditService.write(realmCode, "REALM_DELETED", "REALM", realm.getId().toString());
-
         log.info("Successfully soft deleted realm: {}", realmCode);
     }
+
 }

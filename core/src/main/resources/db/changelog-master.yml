@@ -2,6 +2,4 @@ databaseChangeLog:
   - include:
       file: db/changes/1-admin-auth-schema.sql
   - include:
-      file: db/changelog/v1/DDL/20260511-create-ai-chat-init.sql
-  - include:
-      file: db/changelog/v1/DDL/20260511-init-pgvector-changelog.yml
+      file: db/changes/2-core-schema.sql
