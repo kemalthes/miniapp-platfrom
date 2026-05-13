@@ -66,17 +66,14 @@ public class RealmClientServiceImpl implements RealmClientService {
             throw new IllegalStateException("Cannot create client for non-active realm");
         }
 
-        // 2. Проверяем уникальность clientId
         if (clientRepository.existsByClientId(request.clientId())) {
             log.warn("Client ID '{}' already exists in the system", request.clientId());
             throw new RealmClientAlreadyExistException(request.clientId());
         }
 
-        // 3. Генерируем секрет через Auth-модуль
         var credentials = authModuleService.generateSecret();
         log.debug("Generated new secret for client '{}'", request.clientId());
 
-        // 4. Сохраняем клиента (в базу кладем только ХЕШ)
         RealmClient client = RealmClient.builder()
                 .realm(realm)
                 .clientId(request.clientId())

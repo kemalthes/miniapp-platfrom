@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class RealmMiniAppMetricsServiceImpl implements RealmMiniAppMetricsService {
 
-    private static final long CACHE_TTL_SECONDS = 10L;
+    private static final long CACHE_TTL_SECONDS = 5L;
     private static final int DEFAULT_WINDOW_SECONDS = 300;
     private static final int MIN_WINDOW_SECONDS = 10;
     private static final int MAX_WINDOW_SECONDS = 86400;
@@ -55,7 +55,7 @@ public class RealmMiniAppMetricsServiceImpl implements RealmMiniAppMetricsServic
         }
 
         List<AuditMiniAppMetricsProjection> projections =
-                auditEventRepository.aggregateMiniAppMetrics(realmCode, null, fromTime);
+                auditEventRepository.aggregateRealmMiniAppMetrics(realmCode, fromTime);
         projections.forEach(projection -> {
             RealmMiniAppMetricsAccumulator accumulator = metricsByMiniApp.get(projection.getMiniAppCode());
             if (accumulator != null) {
