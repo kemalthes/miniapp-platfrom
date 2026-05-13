@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.kemaless.kemalessbank.account.BankAccount;
 import com.kemaless.kemalessbank.account.BankAccountRepository;
+import com.kemaless.kemalessbank.config.BankSecurityProperties;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -71,6 +72,14 @@ class KemalessBankApplicationTests {
 
     @Test
     void contextLoads() {
+    }
+
+    @Test
+    void emptyMiniappApiAllowListTrustsActivePlatformToken() {
+        BankSecurityProperties.MiniappApi miniappApi = new BankSecurityProperties.MiniappApi(List.of());
+
+        assertThat(miniappApi.allows("segsrrgsfd")).isTrue();
+        assertThat(miniappApi.allows(null)).isFalse();
     }
 
     @Test

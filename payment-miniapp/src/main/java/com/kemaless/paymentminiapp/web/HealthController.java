@@ -30,12 +30,12 @@ public class HealthController {
         return Map.ofEntries(
                 Map.entry("code", properties.defaultMiniAppCode()),
                 Map.entry("name", "Платежный сервис"),
-                Map.entry("description", "Переводы клиентам и просмотр операций через SSO webview host-приложения."),
+                Map.entry("description", "Переводы клиентам и просмотр операций внутри host-приложения."),
                 Map.entry("version", "1.0.0"),
                 Map.entry("launch", Map.of(
                         "url", "/start",
                         "mode", "iframe",
-                        "requiredQueryParams", List.of("ticket", "miniAppCode"))),
+                        "requiredQueryParams", List.of("ticket"))),
                 Map.entry("sso", Map.of(
                         "type", "ticket-exchange",
                         "exchangeEndpoint", "/api/session/exchange",

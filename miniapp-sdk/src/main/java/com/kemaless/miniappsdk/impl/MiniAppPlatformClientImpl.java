@@ -6,6 +6,7 @@ import com.kemaless.miniappsdk.api.dto.LaunchResult;
 import com.kemaless.miniappsdk.api.dto.MiniAppInfo;
 import com.kemaless.miniappsdk.api.dto.MiniAppLaunchRequest;
 import com.kemaless.miniappsdk.api.dto.TokenIntrospectionResult;
+import com.kemaless.miniappsdk.api.dto.UserContext;
 import com.kemaless.miniappsdk.api.dto.response.HostTokenResponse;
 import com.kemaless.miniappsdk.exception.RealmException;
 import lombok.Builder;
@@ -18,7 +19,10 @@ import org.springframework.http.client.ClientHttpRequestInterceptor;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -102,10 +106,7 @@ public class MiniAppPlatformClientImpl implements MiniAppPlatformClient {
                 .body(Map.of("clientId", clientId, "clientSecret", clientSecret))
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    throw new RealmException(
-                            "Host authorization failed. Status: " + res.getStatusCode(),
-                            HttpStatus.valueOf(res.getStatusCode().value())
-                    );
+                    throw platformException("Host authorization failed", res);
                 })
                 .body(HostTokenResponse.class);
 
@@ -158,8 +159,7 @@ public class MiniAppPlatformClientImpl implements MiniAppPlatformClient {
                 .header("Authorization", "Bearer " + getToken().getAccessToken())
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    throw new RealmException("Failed to fetch catalog. Status: " + res.getStatusCode(),
-                            HttpStatus.valueOf(res.getStatusCode().value()));
+                    throw platformException("Failed to fetch catalog", res);
                 })
                 .body(new ParameterizedTypeReference<List<MiniAppInfo>>() {
                 });
@@ -193,21 +193,26 @@ public class MiniAppPlatformClientImpl implements MiniAppPlatformClient {
         log.info("Attempting to launch mini-app '{}' for user '{}' in realm '{}'",
                 miniAppCode, request.getUser().getExternalUserId(), realmCode);
 
-        return restClient.post()
+        LaunchResult launch = restClient.post()
                 .uri("/api/realms/{realmCode}/miniapps/{miniAppCode}/launch", realmCode, miniAppCode)
                 .header("Authorization", "Bearer " + getToken().getAccessToken())
                 .body(buildLaunchBody(request))
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    throw new RealmException("Failed to launch mini-app. Status: " + res.getStatusCode(),
-                            HttpStatus.valueOf(res.getStatusCode().value()));
+                    throw platformException("Failed to launch mini-app", res);
                 })
                 .body(LaunchResult.class);
+
+        if (launch == null || launch.getLaunchUrl() == null) {
+            throw new RealmException("Platform returned an empty launch response");
+        }
+        launch.setLaunchUrl(appendLaunchContext(launch.getLaunchUrl(), miniAppCode));
+        return launch;
     }
 
     private static Map<String, Object> buildLaunchBody(MiniAppLaunchRequest request) {
         LinkedHashMap<String, Object> body = new LinkedHashMap<>();
-        body.put("user", request.getUser());
+        body.put("user", buildUserBody(request.getUser()));
         if (request.getDevice() != null) {
             body.put("device", request.getDevice());
         }
@@ -215,6 +220,23 @@ public class MiniAppPlatformClientImpl implements MiniAppPlatformClient {
             body.put("context", request.getContext());
         }
         return body;
+    }
+
+    private static Map<String, Object> buildUserBody(UserContext user) {
+        LinkedHashMap<String, Object> body = new LinkedHashMap<>();
+        body.put("externalUserId", user.getExternalUserId());
+        body.put("email", user.getEmail());
+        body.put("roles", user.getRoles() == null ? List.of() : user.getRoles());
+        body.put("attributes", user.getAttributes() == null ? Map.of() : user.getAttributes());
+        return body;
+    }
+
+    private String appendLaunchContext(String launchUrl, String miniAppCode) {
+        return UriComponentsBuilder.fromUriString(launchUrl)
+                .replaceQueryParam("realmCode", realmCode)
+                .replaceQueryParam("miniAppCode", miniAppCode)
+                .build()
+                .toUriString();
     }
 
     @Override
@@ -227,8 +249,7 @@ public class MiniAppPlatformClientImpl implements MiniAppPlatformClient {
                 .body(Map.of("externalUserId", externalUserId))
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    throw new RealmException("Failed to logout user. Status: " + res.getStatusCode(),
-                            HttpStatus.valueOf(res.getStatusCode().value()));
+                    throw platformException("Failed to logout user", res);
                 })
                 .toBodilessEntity();
     }
@@ -244,8 +265,7 @@ public class MiniAppPlatformClientImpl implements MiniAppPlatformClient {
                 .body(Map.of("token", token))
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    throw new RealmException("Failed to introspect mini-app token. Status: " + res.getStatusCode(),
-                            HttpStatus.valueOf(res.getStatusCode().value()));
+                    throw platformException("Failed to introspect mini-app token", res);
                 })
                 .body(TokenIntrospectionResult.class);
 
@@ -262,10 +282,20 @@ public class MiniAppPlatformClientImpl implements MiniAppPlatformClient {
                 .body(Map.of("eventName", eventName, "payload", payload))
                 .retrieve()
                 .onStatus(HttpStatusCode::isError, (req, res) -> {
-                    throw new RealmException("Failed to track event. Status: " + res.getStatusCode(),
-                            HttpStatus.valueOf(res.getStatusCode().value()));
+                    throw platformException("Failed to track event", res);
                 })
                 .toBodilessEntity();
+    }
+
+    private static RealmException platformException(String operation, ClientHttpResponse response) throws IOException {
+        HttpStatus status = HttpStatus.valueOf(response.getStatusCode().value());
+        String body = new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8).trim();
+        String details = body.isBlank() ? "" : ". Response: " + truncate(body, 1000);
+        return new RealmException(operation + ". Status: " + response.getStatusCode() + details, status);
+    }
+
+    private static String truncate(String value, int limit) {
+        return value.length() <= limit ? value : value.substring(0, limit) + "...";
     }
 
     private ClientHttpRequestInterceptor observabilityInterceptor() {

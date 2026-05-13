@@ -80,7 +80,6 @@ services:
       - miniapp-net
 
 
-
 volumes:
   pg_data:
   minio_data:
