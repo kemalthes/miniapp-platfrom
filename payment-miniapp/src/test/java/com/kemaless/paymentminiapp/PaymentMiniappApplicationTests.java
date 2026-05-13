@@ -98,6 +98,30 @@ class PaymentMiniappApplicationTests {
     }
 
     @Test
+    void exchangeUsesRealmCodeFromLaunchUrlWhenProvided() throws Exception {
+        PLATFORM.enqueue(new MockResponse()
+                .setHeader("Content-Type", "application/json")
+                .setBody("""
+                        {
+                          "accessToken": "m-at",
+                          "refreshToken": "m-rt",
+                          "expiresIn": 900,
+                          "user": { "externalUserId": "u1", "email": "u1@mail.com", "realmRoles": ["USER"] },
+                          "realm": { "code": "bank-kemaless" },
+                          "miniApp": { "code": "payment-service" }
+                        }
+                        """));
+
+        ResponseEntity<String> res = rest.postForEntity(
+                "/api/session/exchange",
+                Map.of("ticket", "one-time-abc", "realmCode", "bank-kemaless", "miniAppCode", "payment-service"),
+                String.class);
+
+        assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(PLATFORM.takeRequest().getPath()).isEqualTo("/api/realms/bank-kemaless/sso/exchange");
+    }
+
+    @Test
     void manifestExposesAdminPanelRegistrationContract() {
         ResponseEntity<String> res = rest.getForEntity("/api/miniapp/manifest", String.class);
         assertThat(res.getStatusCode()).isEqualTo(HttpStatus.OK);
@@ -106,6 +130,7 @@ class PaymentMiniappApplicationTests {
         assertThat(root.has("status")).isFalse();
         assertThat(root.path("launch").path("url").asText()).isEqualTo("/start");
         assertThat(root.path("sso").path("exchangeEndpoint").asText()).isEqualTo("/api/session/exchange");
+        assertThat(root.path("launch").has("optionalQueryParams")).isFalse();
         assertThat(root.path("capabilities")).anySatisfy(node ->
                 assertThat(node.asText()).isEqualTo("payments.peer-transfer"));
     }

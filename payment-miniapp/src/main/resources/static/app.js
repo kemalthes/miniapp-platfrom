@@ -1,6 +1,6 @@
 const params = new URLSearchParams(window.location.search);
-const ticket = params.get("ticket");
-const miniAppCodeParam = params.get("miniAppCode");
+const launchContext = Object.fromEntries(params.entries());
+const ticket = launchContext.ticket;
 
 let miniappAccessToken = null;
 
@@ -25,7 +25,7 @@ function readableError(error, fallback = "Не удалось выполнить
         return "Нет связи с платежным сервисом. Проверьте подключение и попробуйте снова.";
     }
     if (message.includes("Требуется вход") || message.includes("401")) {
-        return "Сессия miniapp истекла. Закройте окно и откройте Платежный сервис из Miniapps заново.";
+        return "Сессия платежного сервиса истекла. Закройте окно и откройте его из банка заново.";
     }
     return message;
 }
@@ -46,13 +46,10 @@ async function exchangeSession() {
         res = await fetch("/api/session/exchange", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                ticket,
-                miniAppCode: miniAppCodeParam || undefined
-            })
+            body: JSON.stringify(launchContext)
         });
     } catch (e) {
-        throw new Error("Платежный сервис не смог обратиться к SSO. Попробуйте открыть miniapp заново.");
+        throw new Error("Платежный сервис не смог создать сессию. Попробуйте открыть его заново.");
     }
     if (!res.ok) {
         let detail = res.statusText;
@@ -60,14 +57,14 @@ async function exchangeSession() {
             const pd = await res.json();
             detail = pd.detail || pd.title || detail;
         } catch {}
-        throw new Error(detail || "Не удалось создать miniapp-сессию");
+        throw new Error(detail || "Не удалось создать сессию платежного сервиса");
     }
     if (res.status === 204) {
-        throw new Error("Платформа не вернула miniapp-сессию");
+        throw new Error("Не удалось создать сессию платежного сервиса");
     }
     const text = await res.text();
     if (!text) {
-        throw new Error("Платформа вернула пустую miniapp-сессию");
+        throw new Error("Не удалось создать сессию платежного сервиса");
     }
     return JSON.parse(text);
 }
@@ -136,11 +133,11 @@ function render(root, session, state) {
     <div class="shell">
       <header class="miniapp-hero">
         <div>
-          <p class="eyebrow">Kemaless Bank · Miniapp</p>
+          <p class="eyebrow">Kemaless Bank</p>
           <h1>Платежный сервис</h1>
-          <p class="muted">Сессия: <strong>${who}</strong> · miniapp: ${esc(session?.miniApp?.code || miniAppCodeParam || "—")}</p>
+          <p class="muted">Вы вошли как <strong>${who}</strong></p>
         </div>
-        <span class="badge">SSO-сессия активна</span>
+        <span class="badge">Сессия активна</span>
       </header>
 
       <section class="panel">
@@ -223,7 +220,7 @@ function render(root, session, state) {
 async function main() {
     const root = document.getElementById("app");
     if (!ticket) {
-        root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">В URL нет параметра <span class="mono">ticket</span>. Откройте сервис из каталога miniapp в банке.</p></section></div>`;
+        root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">Не удалось получить параметры запуска. Откройте сервис из банка заново.</p></section></div>`;
         return;
     }
 
@@ -237,10 +234,10 @@ async function main() {
             type: "ERROR",
             payload: {
                 code: "AUTH_FAILED",
-                message: readableError(e, "Не удалось войти в miniapp.")
+                message: readableError(e, "Не удалось войти в платежный сервис.")
             }
         }, "*");
-        root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">${esc(readableError(e, "Не удалось войти в miniapp."))}</p><p class="muted">Закройте окно и откройте сервис из раздела Miniapps в Kemaless Bank заново.</p></section></div>`;
+        root.innerHTML = `<div class="shell"><section class="panel boot-panel"><h1>Платежный сервис</h1><p class="error">${esc(readableError(e, "Не удалось войти в платежный сервис."))}</p><p class="muted">Закройте окно и откройте сервис из банка заново.</p></section></div>`;
         return;
     }
 

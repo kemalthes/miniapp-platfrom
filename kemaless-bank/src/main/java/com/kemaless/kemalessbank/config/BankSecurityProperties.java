@@ -52,7 +52,7 @@ public record BankSecurityProperties(Jwt jwt, Cors cors, Csp csp, MiniappApi min
         }
 
         public boolean allows(String miniAppCode) {
-            return miniAppCode != null && allowedCodes.contains(miniAppCode);
+            return miniAppCode != null && (allowedCodes.isEmpty() || allowedCodes.contains(miniAppCode));
         }
     }
 }

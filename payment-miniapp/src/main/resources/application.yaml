@@ -1,9 +1,13 @@
 server:
-  port: ${SERVER_PORT:8091}
+  port: ${PAYMENT_MINIAPP_SERVER_PORT:8091}
 
 spring:
   application:
     name: payment-miniapp
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
 
 miniapp:
   realm-code: ${MINIAPP_REALM_CODE:}

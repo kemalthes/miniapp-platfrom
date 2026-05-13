@@ -66,6 +66,9 @@ public class ApiExceptionHandler {
             if (n.hasNonNull("detail")) {
                 return n.get("detail").asText();
             }
+            if (n.hasNonNull("message")) {
+                return n.get("message").asText();
+            }
             if (n.hasNonNull("title")) {
                 return n.get("title").asText();
             }

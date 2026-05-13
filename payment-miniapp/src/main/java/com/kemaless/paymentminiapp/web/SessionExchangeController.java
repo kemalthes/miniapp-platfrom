@@ -19,6 +19,6 @@ public class SessionExchangeController {
 
     @PostMapping("/api/session/exchange")
     public SsoSessionResponse exchange(@Valid @RequestBody SsoExchangeRequest request) {
-        return ssoExchangeService.exchange(request.ticket(), request.miniAppCode());
+        return ssoExchangeService.exchange(request.ticket(), request.realmCode(), request.miniAppCode());
     }
 }
