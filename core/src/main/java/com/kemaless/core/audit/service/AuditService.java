@@ -26,6 +26,11 @@ public class AuditService {
     public void handleAuditEvent(AuditEvent event) {
         log.debug("Processing audit event async: {}", event.action());
 
+        write(event);
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void write(AuditEvent event) {
         AuditEventEntity entity = AuditEventEntity.builder()
                 .timestamp(Instant.now())
                 .actorType(event.actorType())
@@ -48,8 +53,7 @@ public class AuditService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void write(String realmCode, String action, String resourceType, String resourceId) {
-        AuditEventEntity entity = AuditEventEntity.builder()
-                .timestamp(Instant.now())
+        write(AuditEvent.builder()
                 .actorType("SYSTEM")
                 .actorId("platform")
                 .realmCode(realmCode)
@@ -57,15 +61,7 @@ public class AuditService {
                 .resourceType(resourceType)
                 .resourceId(resourceId)
                 .status("SUCCESS")
-                .ip(null)
-                .userAgent(null)
-                .metadata(null)
-                .build();
-        try {
-            auditEventRepository.save(entity);
-        } catch (Exception e) {
-            log.error("Failed to save audit event to database", e);
-        }
+                .build());
     }
 }
 

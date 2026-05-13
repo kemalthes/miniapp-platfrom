@@ -35,6 +35,7 @@ services:
       - "CORS_ALLOWED_ORIGIN_PATTERNS=${CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:*,http://127.0.0.1:*,https://localhost:*}"
     depends_on:
       - postgres
+      - minio
     networks:
       - miniapp-net
 
