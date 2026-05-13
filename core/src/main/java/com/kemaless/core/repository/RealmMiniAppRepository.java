@@ -45,5 +45,14 @@ public interface RealmMiniAppRepository extends JpaRepository<RealmMiniApp, UUID
     """)
     List<RealmMiniApp> findAllPublishedInActiveRealm(@Param("realmCode") String realmCode);
 
+    @Query("""
+        SELECT rma FROM RealmMiniApp rma
+        JOIN FETCH rma.miniApp ma
+        JOIN rma.realm r
+        WHERE r.code = :realmCode
+          AND rma.status <> com.kemaless.core.enums.RealmMiniAppStatus.DELETED
+    """)
+    List<RealmMiniApp> findAllActiveByRealmCode(@Param("realmCode") String realmCode);
+
     boolean existsByMiniApp_Id(UUID miniAppId);
 }
