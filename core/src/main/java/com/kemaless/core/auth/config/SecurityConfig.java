@@ -50,7 +50,6 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource))
                 .authorizeHttpRequests(auth -> auth
-                        // OPTIONS preflight must be anonymous; otherwise the browser reports a CORS failure.
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, PERMIT_ALL).permitAll()
                         .requestMatchers(HttpMethod.POST, PERMIT_ALL).permitAll()

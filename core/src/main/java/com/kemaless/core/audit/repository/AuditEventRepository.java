@@ -38,15 +38,13 @@ public interface AuditEventRepository extends JpaRepository<AuditEventEntity, UU
                 COUNT(event) AS eventsCount
             FROM AuditEventEntity event
             WHERE event.resourceType = 'REALM_MINIAPP'
-              AND (:realmCode IS NULL OR event.realmCode = :realmCode)
-              AND (:miniAppCode IS NULL OR event.resourceId = :miniAppCode)
-              AND (:fromTime IS NULL OR event.timestamp >= :fromTime)
+              AND event.realmCode = :realmCode
+              AND event.timestamp >= :fromTime
               AND event.action IN ('LAUNCH_SUCCESS', 'LAUNCH_DENIED', 'SSO_EXCHANGE_SUCCESS', 'SSO_EXCHANGE_FAILED')
             GROUP BY event.realmCode, event.resourceId, event.action, event.status
             """)
-    List<AuditMiniAppMetricsProjection> aggregateMiniAppMetrics(
+    List<AuditMiniAppMetricsProjection> aggregateRealmMiniAppMetrics(
             @Param("realmCode") String realmCode,
-            @Param("miniAppCode") String miniAppCode,
             @Param("fromTime") Instant fromTime
     );
 }
