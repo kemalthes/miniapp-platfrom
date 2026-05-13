@@ -2,6 +2,9 @@ package com.kemaless.core.auth.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.domain.event.AuditEvent;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.auth.config.PlatformAuthProperties;
 import com.kemaless.core.auth.dto.AccessContext;
 import com.kemaless.core.auth.dto.api.MiniAppRefreshRequest;
@@ -42,57 +45,50 @@ public class SsoExchangeService {
     private final LaunchTicketRepository launchTicketRepository;
     private final MiniAppSessionRepository miniAppSessionRepository;
     private final RealmMiniAppAuthRepository realmMiniAppRepository;
+    private final AuditService auditService;
 
     @Transactional
     public SsoExchangeResponse exchange(String realmCode, SsoExchangeRequest request) {
-        LaunchTicket ticket = launchTicketRepository.findByTicketHash(tokenHashService.hash(request.ticket()))
-                .orElseThrow(() -> new AuthException(INVALID_TICKET_MESSAGE));
-        if (!ticket.getRealm().getCode().equals(realmCode)) {
-            throw new AuthException(INVALID_TICKET_MESSAGE);
-        }
-        if (ticket.getRealm().getStatus() != RealmStatus.ACTIVE) {
-            throw new AuthException(INVALID_TICKET_MESSAGE);
-        }
-        if (!ticket.getMiniAppCode().equals(request.miniAppCode())) {
-            throw new AuthException(INVALID_TICKET_MESSAGE);
-        }
-        if (!isMiniAppPublished(realmCode, request.miniAppCode())) {
-            throw new AuthException(INVALID_TICKET_MESSAGE);
-        }
-        if (ticket.getUsedAt() != null || !ticket.getExpiresAt().isAfter(Instant.now())) {
-            throw new AuthException(INVALID_TICKET_MESSAGE);
-        }
+        LaunchTicket ticket = null;
+        try {
+            ticket = launchTicketRepository.findByTicketHash(tokenHashService.hash(request.ticket()))
+                    .orElseThrow(() -> new AuthException(INVALID_TICKET_MESSAGE));
+            if (!ticket.getRealm().getCode().equals(realmCode)) {
+                throw new AuthException(INVALID_TICKET_MESSAGE);
+            }
+            if (ticket.getRealm().getStatus() != RealmStatus.ACTIVE) {
+                throw new AuthException(INVALID_TICKET_MESSAGE);
+            }
+            if (!ticket.getMiniAppCode().equals(request.miniAppCode())) {
+                throw new AuthException(INVALID_TICKET_MESSAGE);
+            }
+            if (!isMiniAppPublished(realmCode, request.miniAppCode())) {
+                throw new AuthException(INVALID_TICKET_MESSAGE);
+            }
+            if (ticket.getUsedAt() != null || !ticket.getExpiresAt().isAfter(Instant.now())) {
+                throw new AuthException(INVALID_TICKET_MESSAGE);
+            }
 
-        ticket.setUsedAt(Instant.now());
-        String refreshToken = generateRefreshToken();
-        MiniAppSession session = new MiniAppSession();
-        session.setRealm(ticket.getRealm());
-        session.setRealmMiniAppId(ticket.getRealmMiniAppId());
-        session.setMiniAppCode(ticket.getMiniAppCode());
-        session.setExternalUserId(ticket.getExternalUserId());
-        session.setEmail(ticket.getEmail());
-        session.setRealmRoles(ticket.getRealmRoles());
-        session.setRefreshTokenHash(tokenHashService.hash(refreshToken));
-        session.setStatus(MiniAppSessionStatus.ACTIVE);
-        session.setExpiresAt(Instant.now().plusSeconds(properties.miniappRefreshTokenTtlSeconds()));
-        miniAppSessionRepository.save(session);
+            ticket.setUsedAt(Instant.now());
+            String refreshToken = generateRefreshToken();
+            MiniAppSession session = new MiniAppSession();
+            session.setRealm(ticket.getRealm());
+            session.setRealmMiniAppId(ticket.getRealmMiniAppId());
+            session.setMiniAppCode(ticket.getMiniAppCode());
+            session.setExternalUserId(ticket.getExternalUserId());
+            session.setEmail(ticket.getEmail());
+            session.setRealmRoles(ticket.getRealmRoles());
+            session.setRefreshTokenHash(tokenHashService.hash(refreshToken));
+            session.setStatus(MiniAppSessionStatus.ACTIVE);
+            session.setExpiresAt(Instant.now().plusSeconds(properties.miniappRefreshTokenTtlSeconds()));
+            miniAppSessionRepository.save(session);
 
-        String accessToken = miniAppJwtService.createAccessToken(session);
-        AccessContext accessContext = readUserContext(ticket.getUserContext());
-        return SsoExchangeResponse.bearer(
-                accessToken,
-                refreshToken,
-                properties.accessTokenTtlSeconds(),
-                new SsoExchangeResponse.User(
-                        ticket.getExternalUserId(),
-                        ticket.getEmail(),
-                        readRealmRoles(ticket.getRealmRoles()),
-                        accessContext.attributes() == null ? Map.of() : accessContext.attributes()
-                ),
-                new SsoExchangeResponse.Realm(ticket.getRealm().getCode()),
-                new SsoExchangeResponse.MiniApp(ticket.getMiniAppCode()),
-                readMiniAppContext(ticket.getLaunchContext())
-        );
+            String accessToken = miniAppJwtService.createAccessToken(session);
+            return auditSuccessfulExchange(realmCode, ticket, accessToken, refreshToken);
+        } catch (AuthException exception) {
+            auditFailedExchange(realmCode, request.miniAppCode(), ticket, exception.getMessage());
+            throw exception;
+        }
     }
 
     @Transactional
@@ -154,6 +150,60 @@ public class SsoExchangeService {
         return realmMiniAppRepository.findByRealmCodeAndMiniAppCode(realmCode, miniAppCode)
                 .filter(miniApp -> miniApp.getStatus() == RealmMiniAppStatus.PUBLISHED)
                 .isPresent();
+    }
+
+    @Transactional
+    protected SsoExchangeResponse auditSuccessfulExchange(
+            String realmCode,
+            LaunchTicket ticket,
+            String accessToken,
+            String refreshToken
+    ) {
+        auditService.write(AuditEvent.builder()
+                .actorType("MINIAPP")
+                .actorId(ticket.getMiniAppCode())
+                .realmCode(realmCode)
+                .action(AuditAction.SSO_EXCHANGE_SUCCESS.name())
+                .resourceType("REALM_MINIAPP")
+                .resourceId(ticket.getMiniAppCode())
+                .status("SUCCESS")
+                .metadata(Map.of(
+                        "miniAppCode", ticket.getMiniAppCode(),
+                        "externalUserId", ticket.getExternalUserId() == null ? "" : ticket.getExternalUserId()
+                ))
+                .build());
+        AccessContext accessContext = readUserContext(ticket.getUserContext());
+        return SsoExchangeResponse.bearer(
+                accessToken,
+                refreshToken,
+                properties.accessTokenTtlSeconds(),
+                new SsoExchangeResponse.User(
+                        ticket.getExternalUserId(),
+                        ticket.getEmail(),
+                        readRealmRoles(ticket.getRealmRoles()),
+                        accessContext.attributes() == null ? Map.of() : accessContext.attributes()
+                ),
+                new SsoExchangeResponse.Realm(ticket.getRealm().getCode()),
+                new SsoExchangeResponse.MiniApp(ticket.getMiniAppCode()),
+                readMiniAppContext(ticket.getLaunchContext())
+        );
+    }
+
+    private void auditFailedExchange(String realmCode, String miniAppCode, LaunchTicket ticket, String reason) {
+        String resolvedMiniAppCode = ticket != null ? ticket.getMiniAppCode() : miniAppCode;
+        auditService.write(AuditEvent.builder()
+                .actorType("MINIAPP")
+                .actorId(resolvedMiniAppCode)
+                .realmCode(realmCode)
+                .action(AuditAction.SSO_EXCHANGE_FAILED.name())
+                .resourceType("REALM_MINIAPP")
+                .resourceId(resolvedMiniAppCode)
+                .status(reason)
+                .metadata(Map.of(
+                        "miniAppCode", resolvedMiniAppCode == null ? "" : resolvedMiniAppCode,
+                        "reason", reason == null ? INVALID_TICKET_MESSAGE : reason
+                ))
+                .build());
     }
 
     private void expireIfNeeded(MiniAppSession session) {

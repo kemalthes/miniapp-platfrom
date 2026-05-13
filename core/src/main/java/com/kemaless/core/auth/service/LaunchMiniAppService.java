@@ -1,5 +1,8 @@
 package com.kemaless.core.auth.service;
 
+import com.kemaless.core.audit.domain.AuditAction;
+import com.kemaless.core.audit.domain.event.AuditEvent;
+import com.kemaless.core.audit.service.AuditService;
 import com.kemaless.core.auth.dto.AccessContext;
 import com.kemaless.core.auth.dto.AccessDecision;
 import com.kemaless.core.auth.dto.CreateLaunchTicketCommand;
@@ -32,6 +35,7 @@ public class LaunchMiniAppService {
     private final ExternalRoleMappingService externalRoleMappingService;
     private final AccessControlService accessControlService;
     private final LaunchTicketService launchTicketService;
+    private final AuditService auditService;
 
     @Transactional
     public LaunchMiniAppResponse launch(
@@ -45,6 +49,20 @@ public class LaunchMiniAppService {
         AccessContext accessContext = mapAccessContext(realmCode, request.user());
         AccessDecision decision = accessControlService.evaluate(miniApp, miniApp.getAccessPolicy(), accessContext);
         if (decision.status() != AccessDecisionStatus.ALLOW) {
+            auditService.write(AuditEvent.builder()
+                    .actorType("REALM_CLIENT")
+                    .actorId(clientPrincipal.clientId())
+                    .realmCode(realmCode)
+                    .action(AuditAction.LAUNCH_DENIED.name())
+                    .resourceType("REALM_MINIAPP")
+                    .resourceId(miniAppCode)
+                    .status(decision.reason().name())
+                    .metadata(Map.of(
+                            "miniAppCode", miniAppCode,
+                            "decision", decision.status().name(),
+                            "reason", decision.reason().name()
+                    ))
+                    .build());
             throw new MiniappAccessDeniedException(decision.reason().name());
         }
         LaunchTicketResponse ticket = launchTicketService.createTicket(new CreateLaunchTicketCommand(
@@ -58,6 +76,19 @@ public class LaunchMiniAppService {
                         "context", request.context() == null ? Map.of() : request.context()
                 )
         ));
+        auditService.write(AuditEvent.builder()
+                .actorType("REALM_CLIENT")
+                .actorId(clientPrincipal.clientId())
+                .realmCode(realmCode)
+                .action(AuditAction.LAUNCH_SUCCESS.name())
+                .resourceType("REALM_MINIAPP")
+                .resourceId(miniAppCode)
+                .status("SUCCESS")
+                .metadata(Map.of(
+                        "miniAppCode", miniAppCode,
+                        "ticketExpiresAt", ticket.expiresAt().toString()
+                ))
+                .build());
         return new LaunchMiniAppResponse(
                 appendTicket(miniApp.getEntryUrl(), ticket.ticket()),
                 Math.max(0, Duration.between(Instant.now(), ticket.expiresAt()).toSeconds())
