@@ -1,81 +1,260 @@
-Ядро Admin AI Copilot (Интеграция Spring AI)
+# Hackaton Technockratos
 
-Обучаем платформу думать и помнить.
+Проект состоит из нескольких частей:
 
-    Зависимости:
+- `core` - backend админ-платформы miniapp на Spring Boot.
+- `frontend` - frontend админ-платформы на React/Vite.
+- `miniapp-sdk` - Java SDK для интеграции miniapp.
+- `kemaless-bank` - backend банка на Spring Boot.
+- `kemaless-bank/frontend` - frontend банка на React/Vite.
+- `payment-miniapp` - backend платежного miniapp.
+- `docker-compose.yml` - PostgreSQL с pgvector, MinIO и backend админ-платформы.
 
-        Добавить в pom.xml админки стартеры spring-ai-openai и spring-ai-pgvector.
+## Требования
 
-    JPA и Репозитории:
+Перед запуском установите:
 
-        Создать Entity-классы для таблиц сессий и сообщений (AiChatSessionEntity, AiChatMessageEntity).
+- Java 21
+- Docker Desktop или Docker Engine с Docker Compose
+- Node.js 20+
+- npm или pnpm
+- Git
 
-        Написать Spring Data репозитории для извлечения истории по sessionId.
+На Windows команды Maven лучше запускать через `mvnw.cmd`. На Linux/macOS/Git Bash можно использовать `./mvnw`.
 
-    Подключение Памяти (ChatMemory):
+## Быстрый запуск админ-платформы
 
-        Написать класс DatabaseChatMemory, реализующий интерфейс Spring AI ChatMemory.
+### 1. Склонируйте проект
 
-        Реализовать логику: при запросе доставать последние N сообщений из БД, а при ответе LLM — сохранять их обратно с подсчетом токенов.
+```bash
+git clone https://github.com/kemalthes/miniapp-platfrom.git
+cd hackaton-technockratos
+```
 
-Этап 4: Интеллектуальные навыки (Agentic AI)
+### 2. Создайте `.env`
 
-Даем нейросети доступ к реальным данным платформы.
+Bash:
 
-    Инструменты (Function Calling):
+```bash
+cp .env.sample .env
+```
 
-        Написать @Bean Function<AuditRequest, List<AuditDto>> auditLogFetcherFunction.
+По умолчанию важные значения уже заполнены:
 
-        Снабдить метод детальной аннотацией @Description, чтобы LLM понимала, как доставать логи по realmCode.
+```env
+SERVER_PORT=8082
+POSTGRES_PORT=15432
+POSTGRES_DATABASE=platform_db
+POSTGRES_USERNAME=postgres
+POSTGRES_PASSWORD=postgres
+PLATFORM_ADMIN_USERNAME=admin
+PLATFORM_ADMIN_PASSWORD=strong-password
+```
 
-    Векторное хранилище (RAG):
+AI по умолчанию выключен:
 
-        Настроить PgVectorStore.
+```env
+PLATFORM_AI_COPILOT_ENABLED=false
+```
 
-        (Опционально) Написать скрипт, который при старте приложения загружает в векторную базу описания всех зарегистрированных миниаппов.
+Если хотите включить AI, заполните ключ и включите флаг:
 
-    Сборка Ассистента (Copilot Service):
+```env
+PLATFORM_AI_COPILOT_ENABLED=true
+SPRING_AI_OPENAI_SDK_API_KEY=<ваш_api_key>
+SPRING_AI_OPENAI_SDK_BASE_URL=<base_url_если_нужен>
+SPRING_AI_OPENAI_SDK_CHAT_MODEL=gpt-4o-mini
+```
 
-        Сконфигурировать ChatClient с жестким системным промптом (требование писать код mermaid.js для графов).
+### 3. Соберите backend админ-платформы
 
-        Подключить MessageChatMemoryAdvisor и функции.
+Bash:
 
-Этап 5: API и Связка с Фронтендом
+```bash
+cd core
+./mvnw clean package -DskipTests
+cd ..
+```
 
-Выводим AI Copilot наружу для UI.
+### 4. Запустите backend, PostgreSQL и MinIO
 
-    Copilot REST API:
+```bash
+docker compose up --build -d
+```
 
-        Создать контроллер POST /api/admin/copilot/chat.
+Логин и пароль MinIO берутся из `.env`:
 
-        Входные данные: sessionId, text (сообщение админа).
+```env
+PLATFORM_AI_MEDIA_MINIO_ACCESS_KEY=minioadmin
+PLATFORM_AI_MEDIA_MINIO_SECRET_KEY=minioadmin
+```
 
-        Выходные данные: текстовый ответ LLM.
+### 5. Запустите frontend админ-платформы
 
-    Медиа API (Мультимодальность):
+В отдельном терминале:
 
-        Создать эндпоинт для загрузки скриншотов/аудио в MinIO.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-        Настроить передачу ссылок на эти файлы в ChatClient (через объект Media).
+Frontend откроется по адресу:
 
-Этап 6: Упаковка и Сквозное тестирование (Сборка для жюри)
+```text
+http://localhost:5173
+```
 
-Доводим до состояния Single-Click Deploy.
+Если нужен другой порт:
 
-    Сборка инфраструктуры:
+```bash
+npm run dev -- --port 5174
+```
 
-        Добавить сборку payment-miniapp в ваш Makefile (команда make all).
+Данные для входа в админку:
 
-    Сценарий демо (Прогон):
+```text
+login: admin
+password: strong-password
+```
 
-        Запустить платформу (make all).
+## Запуск банка
 
-        Хост (Сбербанк) получает тикет через ваш SDK.
+Банк использует `miniapp-sdk`, поэтому сначала установите SDK в локальный Maven-репозиторий.
 
-        Фронт переходит по launchUrl в Payment MiniApp.
+Bash:
 
-        Эмулируем ошибку доступа (специально обрезаем права).
+```bash
+cd miniapp-sdk
+./mvnw clean install -DskipTests
+cd ..
+```
+Для банка нужна база данных. Можно использовать PostgreSQL из `docker-compose.yml`.
 
-        Идем в Админку, открываем AI Copilot и пишем: "Почему 5 минут назад упал запуск payment-miniapp?".
+Создайте отдельную базу:
 
-        Получаем ответ с деталями из логов и красивым графом Mermaid.
+```bash
+docker compose exec postgres psql -U postgres -d platform_db -c "CREATE DATABASE kemaless_bank_db;"
+```
+
+В `.env` укажите подключение банка к этой базе:
+
+```env
+BANK_SERVER_PORT=8080
+BANK_SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:15432/kemaless_bank_db
+BANK_SPRING_DATASOURCE_USERNAME=postgres
+BANK_SPRING_DATASOURCE_PASSWORD=postgres
+BANK_JWT_SECRET=jwt-secret-example
+BANK_PUBLIC_UI_URL=http://localhost:5174
+```
+
+Запустите backend банка:
+
+PowerShell:
+
+```powershell
+cd kemaless-bank
+.\mvnw.cmd spring-boot:run
+```
+
+Bash:
+
+```bash
+cd kemaless-bank
+./mvnw spring-boot:run
+```
+
+Backend банка будет доступен по адресу:
+
+```text
+http://localhost:8080
+```
+
+### Frontend банка
+
+В отдельном терминале:
+
+```bash
+cd kemaless-bank/frontend
+pnpm install
+pnpm dev -- --port 5174
+```
+
+Frontend банка:
+
+```text
+http://localhost:5174
+```
+
+## Запуск payment-miniapp
+
+`payment-miniapp` запускается отдельным Spring Boot приложением.
+
+Проверьте `.env`:
+
+```env
+PAYMENT_MINIAPP_SERVER_PORT=8091
+MINIAPP_CODE=miniapp-code-example
+PLATFORM_BASE_URL=http://localhost:8082
+MINIAPP_HOST_API_BASE_URL=http://localhost:8080
+```
+
+Запуск:
+
+PowerShell:
+
+```powershell
+cd payment-miniapp
+.\mvnw.cmd spring-boot:run
+```
+
+Bash:
+
+```bash
+cd payment-miniapp
+./mvnw spring-boot:run
+```
+
+Payment miniapp будет доступен по адресу:
+
+```text
+http://localhost:8091
+```
+
+## Полный локальный сценарий
+
+Для демонстрации всей связки поднимите сервисы в таком порядке:
+
+1. PostgreSQL, MinIO и `core`:
+
+```bash
+docker compose up --build -d
+```
+
+2. Frontend админ-платформы:
+
+```bash
+cd frontend
+npm run dev
+```
+
+3. Backend банка:
+
+```bash
+cd kemaless-bank
+./mvnw spring-boot:run
+```
+
+4. Frontend банка:
+
+```bash
+cd kemaless-bank/frontend
+pnpm dev -- --port 5174
+```
+
+5. Payment miniapp:
+
+```bash
+cd payment-miniapp
+./mvnw spring-boot:run
+```
