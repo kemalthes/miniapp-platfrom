@@ -13,7 +13,7 @@ import { Card, Tag } from 'antd'
 import Text from 'antd/es/typography/Text'
 import Title from 'antd/es/typography/Title'
 import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate } from 'react-router-dom'
 import styles from './RealmOverview.module.css'
 
 interface RealmOverviewProps {

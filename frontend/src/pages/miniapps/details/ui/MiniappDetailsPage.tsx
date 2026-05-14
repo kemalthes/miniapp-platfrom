@@ -24,7 +24,15 @@ import styles from '../../shared/ui/RealmMiniAppsPage.module.css'
 
 const { Text, Title } = Typography
 
-const formatDate = (value: string) => new Date(value).toLocaleString()
+const formatDate = (value?: string) => {
+	if (!value) {
+		return '-'
+	}
+
+	const date = new Date(value)
+
+	return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString()
+}
 
 const formatSettings = (settings?: Record<string, unknown>) =>
 	settings ? JSON.stringify(settings, null, 2) : '-'

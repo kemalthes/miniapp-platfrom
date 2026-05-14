@@ -63,19 +63,23 @@ export type RealmMiniAppResponse = {
 	accessPolicy: AccessPolicyResponse | null
 	backendUrl: string | null
 	code: string
+	createdAt?: string | null
 	entryUrl: string
 	name: string
 	settings: Record<string, unknown> | null
 	status: RealmMiniAppStatus
+	updatedAt?: string | null
 }
 
 export type RealmMiniAppListItemResponse = {
 	accessType: AccessType
 	backendUrl: string | null
 	code: string
+	createdAt?: string | null
 	entryUrl: string
 	name: string
 	status: RealmMiniAppStatus
+	updatedAt?: string | null
 }
 
 export type MiniAppsListParams = {
@@ -129,7 +133,7 @@ export const mapRealmMiniApp = (
 	accessType: response.accessPolicy?.accessType ?? 'PUBLIC_IN_REALM',
 	backendUrl: response.backendUrl ?? undefined,
 	code: response.code,
-	createdAt: '',
+	createdAt: response.createdAt ?? '',
 	entryUrl: response.entryUrl,
 	id: `realm-miniapp-${realmCode}-${response.code}`,
 	name: response.name,
@@ -138,7 +142,7 @@ export const mapRealmMiniApp = (
 	roleMatchMode: response.accessPolicy?.roleMatchMode,
 	settings: response.settings ?? undefined,
 	status: response.status,
-	updatedAt: '',
+	updatedAt: response.updatedAt ?? response.createdAt ?? '',
 })
 
 export const mapRealmMiniAppListItem = (
@@ -148,13 +152,13 @@ export const mapRealmMiniAppListItem = (
 	accessType: response.accessType,
 	backendUrl: response.backendUrl ?? undefined,
 	code: response.code,
-	createdAt: '',
+	createdAt: response.createdAt ?? '',
 	entryUrl: response.entryUrl,
 	id: `realm-miniapp-${realmCode}-${response.code}`,
 	name: response.name,
 	realmCode,
 	status: response.status,
-	updatedAt: '',
+	updatedAt: response.updatedAt ?? response.createdAt ?? '',
 })
 
 export const miniAppKeys = {
