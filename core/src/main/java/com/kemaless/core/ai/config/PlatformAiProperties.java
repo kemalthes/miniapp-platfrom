@@ -1,157 +1,92 @@
 package com.kemaless.core.ai.config;
 
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+@Getter
 @ConfigurationProperties(prefix = "platform.ai")
 public class PlatformAiProperties {
 
     private final Copilot copilot = new Copilot();
+
     private final Rag rag = new Rag();
+
     private final Media media = new Media();
+
     private final Validation validation = new Validation();
+
     private final Memory memory = new Memory();
 
-    public Copilot getCopilot() {
-        return copilot;
-    }
-
-    public Rag getRag() {
-        return rag;
-    }
-
-    public Media getMedia() {
-        return media;
-    }
-
-    public Validation getValidation() {
-        return validation;
-    }
-
-    public Memory getMemory() {
-        return memory;
-    }
-
+    @Setter
     public static class Copilot {
-        private boolean enabled = false;
+
+        private Boolean enabled = false;
 
         public boolean isEnabled() {
-            return enabled;
-        }
-
-        public void setEnabled(boolean enabled) {
-            this.enabled = enabled;
+            return enabled != null ? enabled : false;
         }
     }
 
+    @Setter
     public static class Rag {
-        private boolean enabled = false;
-        private int topK = 5;
-        private double similarityThreshold = 0.65;
-        private boolean bootstrapMiniappsOnStartup = true;
+
+        private Boolean enabled = false;
+        private Integer topK = 5;
+        private Double similarityThreshold = 0.65;
+        private Boolean bootstrapMiniappsOnStartup = true;
 
         public boolean isEnabled() {
-            return enabled;
-        }
-
-        public void setEnabled(boolean enabled) {
-            this.enabled = enabled;
+            return enabled != null ? enabled : false;
         }
 
         public int getTopK() {
-            return topK;
-        }
-
-        public void setTopK(int topK) {
-            this.topK = topK;
+            return topK != null ? topK : 5;
         }
 
         public double getSimilarityThreshold() {
-            return similarityThreshold;
-        }
-
-        public void setSimilarityThreshold(double similarityThreshold) {
-            this.similarityThreshold = similarityThreshold;
+            return similarityThreshold != null ? similarityThreshold : 0.65;
         }
 
         public boolean isBootstrapMiniappsOnStartup() {
-            return bootstrapMiniappsOnStartup;
-        }
-
-        public void setBootstrapMiniappsOnStartup(boolean bootstrapMiniappsOnStartup) {
-            this.bootstrapMiniappsOnStartup = bootstrapMiniappsOnStartup;
+            return bootstrapMiniappsOnStartup != null ? bootstrapMiniappsOnStartup : true;
         }
     }
 
     public static class Media {
-        private boolean enabled = false;
+
+        @Setter
+        private Boolean enabled = false;
+
+        @Getter
         private final Minio minio = new Minio();
 
         public boolean isEnabled() {
-            return enabled;
+            return enabled != null ? enabled : false;
         }
 
-        public void setEnabled(boolean enabled) {
-            this.enabled = enabled;
-        }
-
-        public Minio getMinio() {
-            return minio;
-        }
-
+        @Setter
         public static class Minio {
+
+            @Getter
             private String endpoint = "";
+
+            @Getter
             private String publicBaseUrl = "";
+
+            @Getter
             private String accessKey = "";
+
+            @Getter
             private String secretKey = "";
+
+            @Getter
             private String bucket = "";
-            private boolean bootstrapBucketOnStartup = true;
 
-            public String getEndpoint() {
-                return endpoint;
-            }
-
-            public void setEndpoint(String endpoint) {
-                this.endpoint = endpoint;
-            }
-
-            public String getPublicBaseUrl() {
-                return publicBaseUrl;
-            }
-
-            public void setPublicBaseUrl(String publicBaseUrl) {
-                this.publicBaseUrl = publicBaseUrl;
-            }
-
-            public String getAccessKey() {
-                return accessKey;
-            }
-
-            public void setAccessKey(String accessKey) {
-                this.accessKey = accessKey;
-            }
-
-            public String getSecretKey() {
-                return secretKey;
-            }
-
-            public void setSecretKey(String secretKey) {
-                this.secretKey = secretKey;
-            }
-
-            public String getBucket() {
-                return bucket;
-            }
-
-            public void setBucket(String bucket) {
-                this.bucket = bucket;
-            }
+            private Boolean bootstrapBucketOnStartup = true;
 
             public boolean isBootstrapBucketOnStartup() {
-                return bootstrapBucketOnStartup;
-            }
-
-            public void setBootstrapBucketOnStartup(boolean bootstrapBucketOnStartup) {
-                this.bootstrapBucketOnStartup = bootstrapBucketOnStartup;
+                return bootstrapBucketOnStartup != null ? bootstrapBucketOnStartup : true;
             }
 
             public boolean isComplete() {
@@ -163,36 +98,29 @@ public class PlatformAiProperties {
         }
     }
 
+    @Setter
     public static class Validation {
-        private boolean checkOnStartup = true;
-        private int timeoutSeconds = 5;
 
-        public boolean isCheckOnStartup() {
-            return checkOnStartup;
-        }
+        private Boolean checkOnStartup = true;
 
-        public void setCheckOnStartup(boolean checkOnStartup) {
-            this.checkOnStartup = checkOnStartup;
+        private Integer timeoutSeconds = 5;
+
+        public boolean isNotCheckOnStartup() {
+            return checkOnStartup != null && !checkOnStartup;
         }
 
         public int getTimeoutSeconds() {
-            return timeoutSeconds;
-        }
-
-        public void setTimeoutSeconds(int timeoutSeconds) {
-            this.timeoutSeconds = timeoutSeconds;
+            return timeoutSeconds != null ? timeoutSeconds : 5;
         }
     }
 
+    @Setter
     public static class Memory {
-        private int maxHistoryMessages = 20;
+
+        private Integer maxHistoryMessages = 20;
 
         public int getMaxHistoryMessages() {
-            return maxHistoryMessages;
-        }
-
-        public void setMaxHistoryMessages(int maxHistoryMessages) {
-            this.maxHistoryMessages = maxHistoryMessages;
+            return maxHistoryMessages != null ? maxHistoryMessages : 20;
         }
     }
 }

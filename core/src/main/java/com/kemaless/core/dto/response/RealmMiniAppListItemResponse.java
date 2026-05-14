@@ -4,6 +4,8 @@ import com.kemaless.core.enums.AccessType;
 import com.kemaless.core.enums.RealmMiniAppStatus;
 import lombok.Builder;
 
+import java.time.OffsetDateTime;
+
 @Builder
 public record RealmMiniAppListItemResponse(
         String code,
@@ -11,5 +13,7 @@ public record RealmMiniAppListItemResponse(
         RealmMiniAppStatus status,
         String entryUrl,
         String backendUrl,
-        AccessType accessType
+        AccessType accessType,
+        OffsetDateTime createdAt,
+        OffsetDateTime updatedAt
 ) {}

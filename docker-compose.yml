@@ -1,13 +1,13 @@
 services:
   admin-platform:
     build:
-      context: ./core
+      context: .
       dockerfile: Dockerfile
       args:
         JAR_FILE: target/core-0.0.1-SNAPSHOT.jar
-    container_name: admdocplatformin-service
+    container_name: miniapp-platform
     ports:
-      - "${SERVER_PORT:-8080}:8080"
+      - "8080:80"
     environment:
       - PLATFORM_ADMIN_USERNAME=admin
       - PLATFORM_ADMIN_PASSWORD=strong-password

@@ -3,6 +3,7 @@ package com.kemaless.core.dto.response;
 import com.kemaless.core.enums.RealmMiniAppStatus;
 import lombok.Builder;
 
+import java.time.OffsetDateTime;
 import java.util.Map;
 
 @Builder
@@ -13,5 +14,7 @@ public record RealmMiniAppResponse(
         String entryUrl,
         String backendUrl,
         Map<String, Object> settings,
-        AccessPolicyResponse accessPolicy
+        AccessPolicyResponse accessPolicy,
+        OffsetDateTime createdAt,
+        OffsetDateTime updatedAt
 ) {}

@@ -135,6 +135,8 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
                         .entryUrl(rma.getEntryUrl())
                         .backendUrl(rma.getBackendUrl())
                         .accessType(rma.getAccessPolicy().getAccessType())
+                        .createdAt(rma.getCreatedAt())
+                        .updatedAt(rma.getUpdatedAt())
                         .build())
                 .toList();
         return new PageResponse<>(content, page.getNumber(), page.getSize(), page.getTotalElements());
@@ -251,6 +253,8 @@ public class RealmMiniAppServiceImpl implements RealmMiniAppService {
                 .backendUrl(rma.getBackendUrl())
                 .settings(rma.getSettings())
                 .accessPolicy(policyDto)
+                .createdAt(rma.getCreatedAt())
+                .updatedAt(rma.getUpdatedAt())
                 .build();
     }
 

@@ -19,10 +19,12 @@ import java.time.Instant;
 import java.util.UUID;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminAuthService{
@@ -52,12 +54,15 @@ public class AdminAuthService{
     public AdminAuthResponse login(AdminLoginRequest request) {
         PlatformUser user = platformUserRepository.findByUsername(request.username())
                 .orElse(null);
+        log.warn("1");
         if (user == null || cannotLogin(user) || !passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new AuthException(INVALID_CREDENTIALS_MESSAGE);
         }
+        log.warn("2");
         if (user.getGlobalRole() == null) {
             throw new AuthException(INVALID_CREDENTIALS_MESSAGE);
         }
+        log.warn("3");
         String realmCode = getRealmCode(user);
         String accessToken = adminJwtService.createAccessToken(user, realmCode);
         String refreshToken = issueRefreshToken(user);

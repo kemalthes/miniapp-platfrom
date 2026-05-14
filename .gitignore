@@ -152,4 +152,6 @@ psd
 thumb
 sketch
 
+frontend/.vite
+
 # End of https://www.toptal.com/developers/gitignore/api/java,intellij+all,dotenv,maven,react

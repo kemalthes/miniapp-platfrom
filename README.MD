@@ -1,74 +1,62 @@
-# Hackaton Technockratos
+# MiniApp Platform
 
-Проект состоит из нескольких частей:
+Платформа для централизованного управления и мониторинга miniapp, а также безопасного запуска miniapp из host-приложений через SSO.
 
-- `core` - backend админ-платформы miniapp на Spring Boot.
-- `frontend` - frontend админ-платформы на React/Vite.
-- `miniapp-sdk` - Java SDK для интеграции miniapp.
-- `kemaless-bank` - backend банка на Spring Boot.
-- `kemaless-bank/frontend` - frontend банка на React/Vite.
-- `payment-miniapp` - backend платежного miniapp.
-- `docker-compose.yml` - PostgreSQL с pgvector, MinIO и backend админ-платформы.
+В этом README описаны две части проекта:
+
+- `core` - backend платформы MiniApp на Spring Boot;
+- `miniapp-sdk` - Java SDK для backend-сервиса host-приложения.
+
+## Какую проблему решает проект
+
+Обычная интеграция miniapp с host-приложением быстро приводит к проблемам:
+
+- host-приложение вынуждено передавать пользовательские данные и роли напрямую в miniapp;
+- miniapp часто получает слишком много доверия к данным из браузера;
+- logout из host-приложения не отзывает miniapp-сессии;
+- разные host-приложения используют разные роли, и miniapp приходится знать чужие role codes;
+- сложно централизованно проверять доступ, аудит и lifecycle токенов.
+
+Платформа решает это через модель `Platform -> Realm -> Realm Client -> MiniApp`.
+
+Host backend авторизуется в платформе по `realmCode + clientId + clientSecret`, получает host service token и вызывает launch endpoint.
+Платформа проверяет realm, client, miniapp, role mapping и access policy, затем выдает короткоживущий одноразовый launch ticket.
+В URL miniapp уходит только ticket. Miniapp обменивает ticket на свою miniapp-сессию через SSO exchange и получает собственные access/refresh tokens.
+
+В итоге подключение внешнего приложения происходит 1 раз, а количество добавлений miniapp - неограничено.
 
 ## Требования
 
-Перед запуском установите:
-
 - Java 21
-- Docker Desktop или Docker Engine с Docker Compose
-- Node.js 20+
-- npm или pnpm
-- Git
+- Docker с Docker Compose
+- Maven wrapper используется из репозитория: `mvnw` / `mvnw.cmd`
 
-На Windows команды Maven лучше запускать через `mvnw.cmd`. На Linux/macOS/Git Bash можно использовать `./mvnw`.
+## Запуск miniApp platform 
 
-## Быстрый запуск админ-платформы
-
-### 1. Склонируйте проект
+### 0. Клонировать репозиторий 
 
 ```bash
 git clone https://github.com/kemalthes/miniapp-platfrom.git
-cd hackaton-technockratos
 ```
 
-### 2. Создайте `.env`
+### 1. Подготовить `.env`
 
-Bash:
-
-```bash
-cp .env.sample .env
-```
-
-По умолчанию важные значения уже заполнены:
+Минимально важные переменные:
 
 ```env
-SERVER_PORT=8082
-POSTGRES_PORT=15432
+PLATFORM_ADMIN_USERNAME=admin
+PLATFORM_ADMIN_PASSWORD=strong-password
+PLATFORM_BACKEND_SECRET_KEY=very-long-secret-key-with-at-least-32-chars
+
 POSTGRES_DATABASE=platform_db
 POSTGRES_USERNAME=postgres
 POSTGRES_PASSWORD=postgres
-PLATFORM_ADMIN_USERNAME=admin
-PLATFORM_ADMIN_PASSWORD=strong-password
+POSTGRES_PORT=15432
 ```
 
-AI по умолчанию выключен:
+При первом старте miniApp platform создаст root-пользователя из env. При повторном запуске пароль и роли root-пользователя не перетираются.
 
-```env
-PLATFORM_AI_COPILOT_ENABLED=false
-```
-
-Если хотите включить AI, заполните ключ и включите флаг:
-
-```env
-PLATFORM_AI_COPILOT_ENABLED=true
-SPRING_AI_OPENAI_SDK_API_KEY=<ваш_api_key>
-SPRING_AI_OPENAI_SDK_BASE_URL=<base_url_если_нужен>
-SPRING_AI_OPENAI_SDK_CHAT_MODEL=gpt-4o-mini
-```
-
-### 3. Соберите backend админ-платформы
-
-Bash:
+### 2. Собрать backend jar
 
 ```bash
 cd core
@@ -76,51 +64,82 @@ cd core
 cd ..
 ```
 
-### 4. Запустите backend, PostgreSQL и MinIO
+### 3. Запустить платформу через Docker Compose
 
 ```bash
-docker compose up --build -d
+docker compose up --build
 ```
 
-Логин и пароль MinIO берутся из `.env`:
-
-```env
-PLATFORM_AI_MEDIA_MINIO_ACCESS_KEY=minioadmin
-PLATFORM_AI_MEDIA_MINIO_SECRET_KEY=minioadmin
-```
-
-### 5. Запустите frontend админ-платформы
-
-В отдельном терминале:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-Frontend откроется по адресу:
+По текущему `docker-compose.yml` сервис доступен на:
 
 ```text
-http://localhost:5173
+http://localhost:8080
 ```
 
-Если нужен другой порт:
-
-```bash
-npm run dev -- --port 5174
-```
-
-Данные для входа в админку:
+Admin UI и API находятся на одном host:
 
 ```text
-login: admin
+Admin UI: http://localhost:8080
+API:      http://localhost:8080/api
+```
+
+Данные для первого входа (если не переопределяли):
+
+```text
+username: admin
 password: strong-password
 ```
 
-## Запуск банка
+## Настройка Realm и MiniApp в платформе
 
-Банк использует `miniapp-sdk`, поэтому сначала установите SDK в локальный Maven-репозиторий.
+Перед использованием SDK нужно один раз подготовить данные в admin panel:
+
+1. Войти в admin panel под root.
+2. Создать `Realm`, например `bank`.
+3. Сохранить выданные `clientId` и `clientSecret`.
+4. Создать realm roles, например `USER`, `PREMIUM_CLIENT`, `VIP`.
+5. Настроить role mappings:
+
+```text
+External host role -> Realm role
+MB_PREMIUM         -> PREMIUM_CLIENT
+CARD_OWNER         -> USER
+BANK_VIP_2025      -> VIP
+```
+
+6. Создать или подключить MiniApp к Realm.
+7. Указать `entryUrl` miniapp, например:
+
+```text
+http://localhost:8091
+```
+
+8. Настроить access policy:
+
+Пример в формате JSON:
+```json
+{
+  "accessType": "ROLE_BASED",
+  "roleMatchMode": "ANY",
+  "requiredRoles": ["PREMIUM_CLIENT", "VIP"]
+}
+```
+
+9. Опубликовать MiniApp.
+
+Важно: host-приложение отправляет свои external roles. Платформа сама маппит их в realm roles. Незамапленные роли не дают доступ.
+
+## Установка miniapp-sdk
+
+SDK пока используется как локальный Maven artifact.
+
+PowerShell:
+
+```powershell
+cd miniapp-sdk
+.\mvnw.cmd clean install -DskipTests
+cd ..
+```
 
 Bash:
 
@@ -129,132 +148,121 @@ cd miniapp-sdk
 ./mvnw clean install -DskipTests
 cd ..
 ```
-Для банка нужна база данных. Можно использовать PostgreSQL из `docker-compose.yml`.
 
-Создайте отдельную базу:
+После этого SDK можно подключить в Spring Boot backend host-приложения:
 
-```bash
-docker compose exec postgres psql -U postgres -d platform_db -c "CREATE DATABASE kemaless_bank_db;"
+```xml
+<dependency>
+    <groupId>com.kemaless</groupId>
+    <artifactId>miniapp-sdk</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+</dependency>
 ```
 
-В `.env` укажите подключение банка к этой базе:
+## Конфигурация SDK
 
-```env
-BANK_SERVER_PORT=8080
-BANK_SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:15432/kemaless_bank_db
-BANK_SPRING_DATASOURCE_USERNAME=postgres
-BANK_SPRING_DATASOURCE_PASSWORD=postgres
-BANK_JWT_SECRET=jwt-secret-example
-BANK_PUBLIC_UI_URL=http://localhost:5174
+SDK использует Spring Boot auto-configuration и создает bean `MiniAppPlatformClient`, если включена настройка `miniapp.platform.enabled`.
+
+Пример `application.yaml` в host backend:
+
+```yaml
+miniapp:
+  platform:
+    enabled: true
+    url: http://localhost:8080
+    realm-code: bank
+    client-id: default-bank
+    client-secret: raw-secret-shown-once
+    connect-timeout: PT5S
+    read-timeout: PT30S
 ```
 
-Запустите backend банка:
+## Использование SDK
 
-PowerShell:
+### Получить каталог опубликованных miniapp
 
-```powershell
-cd kemaless-bank
-.\mvnw.cmd spring-boot:run
+```java
+@Service
+public class HostMiniAppService {
+
+    private final MiniAppPlatformClient platformClient;
+
+    public HostMiniAppService(MiniAppPlatformClient platformClient) {
+        this.platformClient = platformClient;
+    }
+
+    public List<MiniAppInfo> catalog() {
+        return platformClient.getCatalog();
+    }
+}
 ```
 
-Bash:
+### Запустить miniapp для пользователя
 
-```bash
-cd kemaless-bank
-./mvnw spring-boot:run
+```java
+    public String launchCreditCalculator() {
+        UserContext user = UserContext.builder()
+                .externalUserId("user-123")
+                .email("user@mail.com")
+                .roles(List.of("MB_PREMIUM", "CARD_OWNER"))
+                .attributes(Map.of(
+                        "segment", "premium",
+                        "city", "Kazan"
+                ))
+                .build();
+        MiniAppLaunchRequest request = MiniAppLaunchRequest.builder()
+                .user(user)
+                .device(DeviceContext.builder()
+                        .platform("web")
+                        .deviceId("browser-session-1")
+                        .build())
+                .context(Map.of(
+                        "theme", "dark",
+                        "locale", "ru"
+                ))
+                .build();
+        LaunchResult result = platformClient.launchMiniApp("credit-calculator", request);
+        return result.getLaunchUrl();
+    }
 ```
 
-Backend банка будет доступен по адресу:
+В URL находится только одноразовый ticket. Access token и refresh token туда не передаются.
 
-```text
-http://localhost:8080
+### Logout пользователя из host-приложения
+
+При logout host-приложение должно отозвать все miniapp-сессии пользователя в Realm:
+
+```java
+public void logout(String externalUserId) {
+    platformClient.logoutUser(externalUserId);
+}
 ```
 
-### Frontend банка
+### Introspection miniapp token
 
-В отдельном терминале:
+Если host backend или miniapp backend хочет проверить miniapp access token через платформу:
 
-```bash
-cd kemaless-bank/frontend
-pnpm install
-pnpm dev -- --port 5174
+``` java
+var result = platformClient.introspectToken(token);
+
+if (!result.isActive()) {
+    throw new IllegalStateException("MiniApp token is inactive");
+}
 ```
 
-Frontend банка:
+## Observability
 
-```text
-http://localhost:5174
-```
+Также возникает задача отслеживать и мониторить miniapp.
+Поэтому добавлен observability слой: технические логи, audit events и метрики.
+А также — AI Assistant для анализа логов, метрик и audit events.
+Его задача — помочь администраторам и разработчикам быстрее понимать, почему произошла ошибка.
+Мы рассматриваем его как RAG-систему, ассистент может объяснить проблему простым языком.
 
-## Запуск payment-miniapp
+В итоге:
+Для администратора — это единая панель управления miniapp, ролями, публикацией и статистикой.
 
-`payment-miniapp` запускается отдельным Spring Boot приложением.
+Для разработчика host-приложения — это одна интеграция через SDK вместо интеграции с каждым miniapp.
 
-Проверьте `.env`:
+Для пользователя — это бесшовный запуск miniapp без повторного логина.
 
-```env
-PAYMENT_MINIAPP_SERVER_PORT=8091
-MINIAPP_CODE=miniapp-code-example
-PLATFORM_BASE_URL=http://localhost:8082
-MINIAPP_HOST_API_BASE_URL=http://localhost:8080
-```
-
-Запуск:
-
-PowerShell:
-
-```powershell
-cd payment-miniapp
-.\mvnw.cmd spring-boot:run
-```
-
-Bash:
-
-```bash
-cd payment-miniapp
-./mvnw spring-boot:run
-```
-
-Payment miniapp будет доступен по адресу:
-
-```text
-http://localhost:8091
-```
-
-## Полный локальный сценарий
-
-Для демонстрации всей связки поднимите сервисы в таком порядке:
-
-1. PostgreSQL, MinIO и `core`:
-
-```bash
-docker compose up --build -d
-```
-
-2. Frontend админ-платформы:
-
-```bash
-cd frontend
-npm run dev
-```
-
-3. Backend банка:
-
-```bash
-cd kemaless-bank
-./mvnw spring-boot:run
-```
-
-4. Frontend банка:
-
-```bash
-cd kemaless-bank/frontend
-pnpm dev -- --port 5174
-```
-
-5. Payment miniapp:
-
-```bash
-cd payment-miniapp
-./mvnw spring-boot:run
-```
+А для эксплуатации — это аудит, метрики, логи и AI Assistant для быстрого анализа ошибок.

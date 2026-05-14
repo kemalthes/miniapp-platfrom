@@ -67,7 +67,7 @@ public class AiAvailabilityInitializer implements ApplicationListener<ContextRef
                     "RAG включён, но VectorStore недоступен (pgvector / Spring AI vector store).");
             return;
         }
-        if (!platformAiProperties.getValidation().isCheckOnStartup()) {
+        if (platformAiProperties.getValidation().isNotCheckOnStartup()) {
             registry.setRag(true, "RAG разрешён конфигурацией (проверка pgvector при старте отключена).");
             return;
         }
@@ -123,7 +123,7 @@ public class AiAvailabilityInitializer implements ApplicationListener<ContextRef
                     "MinIO bean не создан (проверьте platform.ai.media.enabled и переменные MinIO).");
             return;
         }
-        if (!platformAiProperties.getValidation().isCheckOnStartup()) {
+        if (platformAiProperties.getValidation().isNotCheckOnStartup()) {
             registry.setMedia(true, "Медиа разрешено конфигурацией (проверка MinIO при старте отключена).");
             return;
         }
